@@ -36,9 +36,10 @@ export function MetricTrendCard({ title, unit, points, lowerIsBetter = false, de
           data: points.map((p) => p.value),
           borderColor: PERF_COLORS.ctl,
           backgroundColor: "rgba(57,135,229,0.10)",
-          fill: true,
+          // "start" statt true: Flaeche bis zur Achsen-Unterkante, die Achse muss dafuer nicht bei 0 beginnen
+          fill: "start",
           borderWidth: 2,
-          pointRadius: 0,
+          pointRadius: points.length <= 40 ? 2 : 0,
           pointHoverRadius: 4,
           tension: 0.3,
         },
@@ -53,7 +54,13 @@ export function MetricTrendCard({ title, unit, points, lowerIsBetter = false, de
       plugins: { ...PERF_BASE_OPTIONS.plugins, legend: { display: false } },
       scales: {
         x: { ...PERF_BASE_OPTIONS.scales.x, ticks: { ...PERF_BASE_OPTIONS.scales.x.ticks, maxTicksLimit: 4 } },
-        y: { ...PERF_BASE_OPTIONS.scales.y, ticks: { ...PERF_BASE_OPTIONS.scales.y.ticks, maxTicksLimit: 4 } },
+        y: {
+          ...PERF_BASE_OPTIONS.scales.y,
+          beginAtZero: false,
+          // etwas Luft ueber/unter der Linie, aber eng genug, dass kleine Aenderungen sichtbar sind
+          grace: "15%",
+          ticks: { ...PERF_BASE_OPTIONS.scales.y.ticks, maxTicksLimit: 5 },
+        },
       },
     }),
     [],
@@ -78,7 +85,7 @@ export function MetricTrendCard({ title, unit, points, lowerIsBetter = false, de
       </CardHeader>
       <CardContent>
         {points.length > 1 ? (
-          <div className="h-24">
+          <div className="h-36">
             <Chart type="line" data={data} options={options} />
           </div>
         ) : (

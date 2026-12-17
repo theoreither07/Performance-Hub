@@ -85,7 +85,8 @@ export function RunningTrendsCard() {
                 data={pacePoints}
                 series={[{ key: "paceSecKm", label: "Pace", color: PRIMARY_SERIES_COLOR }]}
                 xKey="date"
-                height={130}
+                height={150}
+                rollingAvg={pacePoints.length >= 10 ? 5 : undefined}
                 reverseY
                 yTickFormatter={(v) => paceFmt(v)}
                 valueFormatter={(v) => paceFmt(v)}
@@ -111,7 +112,8 @@ export function RunningTrendsCard() {
                 data={hrPoints}
                 series={[{ key: "hr", label: "Puls", color: HR_COLOR }]}
                 xKey="date"
-                height={130}
+                height={150}
+                rollingAvg={hrPoints.length >= 10 ? 5 : undefined}
                 unit=" bpm"
                 xTickFormatter={(d) => format(parseISO(d), "d.M.", { locale: de })}
               />

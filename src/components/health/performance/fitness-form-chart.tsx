@@ -66,25 +66,42 @@ export function FitnessFormChart({ days }: { days: DayLoadPoint[] }) {
           barPercentage: 0.7,
           categoryPercentage: 0.9,
           order: 4,
+          // Eigene, unsichtbare Achse: einzelne harte Einheiten (Load 200+) druecken
+          // sonst die CTL/ATL/TSB-Linien (meist 20-80) zu flachen Strichen zusammen.
+          yAxisID: "yLoad",
         },
       ],
     };
   }, [days]);
 
-  const options = React.useMemo(
-    () => ({
+  const options = React.useMemo(() => {
+    const lines = days.flatMap((d) => [d.ctl, d.atl, d.tsb]).filter((v) => Number.isFinite(v));
+    const lo = lines.length ? Math.min(...lines) : 0;
+    const hi = lines.length ? Math.max(...lines) : 10;
+    const pad = Math.max(3, (hi - lo) * 0.1);
+    const maxLoad = Math.max(1, ...days.map((d) => d.load ?? 0));
+    return {
       ...PERF_BASE_OPTIONS,
       scales: {
         ...PERF_BASE_OPTIONS.scales,
         y: {
           ...PERF_BASE_OPTIONS.scales.y,
-          // TSB kann negativ sein — Achse symmetrisch bis zur Nulllinie oeffnen.
-          suggestedMin: Math.min(0, ...days.map((d) => d.tsb)) - 5,
+          // Bereich nur aus den Linien (TSB kann negativ sein) -> Ausschlaege sichtbar
+          min: Math.floor(Math.min(0, lo) - pad),
+          max: Math.ceil(hi + pad),
+          title: { display: true, text: "CTL / ATL / TSB", font: { size: 10 } },
+        },
+        yLoad: {
+          position: "right" as const,
+          display: false,
+          beginAtZero: true,
+          // Balken nehmen hoechstens das untere Drittel ein: Kontext, nicht Hauptsache
+          max: maxLoad * 3,
+          grid: { display: false },
         },
       },
-    }),
-    [days],
-  );
+    };
+  }, [days]);
 
   return (
     <div className="h-72 sm:h-80" role="img" aria-label="Fitness, Ermüdung und Form über die Zeit">

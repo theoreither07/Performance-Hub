@@ -88,7 +88,8 @@ export function PaceHrTrendCard() {
                 series={[{ key: "paceSecKm", label: "Pace", color: PRIMARY_SERIES_COLOR }]}
                 xKey="date"
                 syncId="pace-hr"
-                height={110}
+                height={150}
+                rollingAvg={points.length >= 8 ? 3 : undefined}
                 reverseY
                 hideXAxisLabels
                 yTickFormatter={(v) => paceFmt(v)}
@@ -103,7 +104,8 @@ export function PaceHrTrendCard() {
                 series={[{ key: "hr", label: "Puls", color: HR_COLOR }]}
                 xKey="date"
                 syncId="pace-hr"
-                height={110}
+                height={150}
+                rollingAvg={points.length >= 8 ? 3 : undefined}
                 unit=" bpm"
                 xTickFormatter={(d) => format(parseISO(d), "d.M.", { locale: de })}
               />
