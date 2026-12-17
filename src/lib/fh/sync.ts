@@ -8,8 +8,11 @@
  */
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
+import { STUDY, semesterInfo, semesterOf } from "./semester";
 
-export const CONTAINER_TITLE = "Abgaben & Prüfungen";
+export { STUDY, semesterInfo, semesterOf };
+
+const LEGACY_CONTAINER_TITLE = "Abgaben & Prüfungen";
 
 const deadlineSchema = z.object({
   id: z.string().min(1),
@@ -44,39 +47,60 @@ function parseDue(v?: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Ziel "Abgaben & Pruefungen" finden oder anlegen (unter dem ersten FH-Hauptziel). */
-async function containerGoalId(userId: string): Promise<string> {
-  const existing = await prisma.goal.findFirst({
-    where: { userId, title: CONTAINER_TITLE },
-    select: { id: true },
-  });
-  if (existing) return existing.id;
-  const fhRoot = await prisma.goal.findFirst({
+/* ---------- Studienstruktur: FH -> Semester -> Lehrveranstaltung -> Abgabe ---------- */
+
+/** FH-Hauptziel + alle Semester sicherstellen, gibt Semester-IDs (Index 1..N) zurueck. */
+export async function ensureStudyTree(userId: string): Promise<Map<number, string>> {
+  let root = await prisma.goal.findFirst({
     where: { userId, area: "FH", parentId: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true },
   });
-  const created = await prisma.goal.create({
-    data: {
-      userId,
-      parentId: fhRoot?.id ?? null,
-      area: "FH",
-      title: CONTAINER_TITLE,
-      icon: "calendar-check",
-      description: "Kommt automatisch aus deinem FH-Briefing (Moodle/CIS).",
-      sortOrder: 999,
-    },
-  });
-  return created.id;
+  const finalEnd = semesterInfo(STUDY.semesters).end;
+  if (!root) {
+    root = await prisma.goal.create({
+      data: { userId, area: "FH", title: "FH abschließen", icon: "graduation", targetDate: finalEnd },
+    });
+  } else if (!root.targetDate) {
+    await prisma.goal.update({ where: { id: root.id }, data: { targetDate: finalEnd } });
+  }
+  const kids = await prisma.goal.findMany({ where: { userId, parentId: root.id }, select: { id: true, title: true } });
+  const ids = new Map<number, string>();
+  for (let n = 1; n <= STUDY.semesters; n++) {
+    const info = semesterInfo(n);
+    const found = kids.find((k) => k.title.startsWith(`${n}. Semester`));
+    if (found) { ids.set(n, found.id); continue; }
+    const g = await prisma.goal.create({
+      data: {
+        userId, parentId: root.id, area: "FH", title: info.title, icon: "book",
+        description: `${info.label} · ${STUDY.ectsPerSemester} ECTS`,
+        targetDate: info.end, weight: STUDY.ectsPerSemester, sortOrder: n,
+      },
+    });
+    ids.set(n, g.id);
+  }
+  return ids;
+}
+
+async function courseGoalId(userId: string, semesterId: string, course: string | null, cache: Map<string, string>) {
+  const title = (course ?? "").trim() || "Sonstiges";
+  const k = `${semesterId}|${title}`;
+  const hit = cache.get(k);
+  if (hit) return hit;
+  const existing = await prisma.goal.findFirst({ where: { userId, parentId: semesterId, title }, select: { id: true } });
+  const id = existing?.id ?? (await prisma.goal.create({
+    data: { userId, parentId: semesterId, area: "FH", title, icon: "book" },
+  })).id;
+  cache.set(k, id);
+  return id;
 }
 
 export async function applyFhSync(userId: string, input: FhSyncInput) {
   const result = { deadlines: 0, stages: 0, todos: 0 };
   const now = new Date();
-  const yesterday = new Date(now.getTime() - 86_400_000);
 
   if (input.deadlines) {
-    const parent = await containerGoalId(userId);
+    const semesters = await ensureStudyTree(userId);
+    const courseCache = new Map<string, string>();
     for (const d of input.deadlines) {
       const due = parseDue(d.due);
       const title = (d.title ?? "").trim() || "(ohne Titel)";
@@ -87,22 +111,22 @@ export async function applyFhSync(userId: string, input: FhSyncInput) {
       });
       result.deadlines++;
 
-      const stageTitle = d.course ? `${title} (${d.course})` : title;
+      const semesterId = semesters.get(semesterOf(due ?? now))!;
+      const parentId = await courseGoalId(userId, semesterId, d.course ?? null, courseCache);
+      // Vorbei = erledigt (die Frist ist durch), ausser es ist ausdruecklich offen markiert
+      const doneAt = d.done ? now : due && due < now ? due : null;
+
       if (row.goalId) {
         await prisma.goal.updateMany({
           where: { id: row.goalId, userId },
-          data: { title: stageTitle, targetDate: due },
+          data: { title, targetDate: due, parentId },
         });
-        if (d.done) {
-          await prisma.goal.updateMany({ where: { id: row.goalId, userId, doneAt: null }, data: { doneAt: now } });
+        if (doneAt) {
+          await prisma.goal.updateMany({ where: { id: row.goalId, userId, doneAt: null }, data: { doneAt } });
         }
-      } else if (!due || due >= yesterday) {
-        // nur kommende Abgaben als Etappe anlegen, alte nicht nachtragen
+      } else {
         const stage = await prisma.goal.create({
-          data: {
-            userId, parentId: parent, area: "FH", title: stageTitle, targetDate: due, icon: "file-text",
-            doneAt: d.done ? now : null,
-          },
+          data: { userId, parentId, area: "FH", title, targetDate: due, icon: "file-text", doneAt },
         });
         await prisma.fhDeadline.update({ where: { id: row.id }, data: { goalId: stage.id } });
         result.stages++;
@@ -112,6 +136,12 @@ export async function applyFhSync(userId: string, input: FhSyncInput) {
     await prisma.fhDeadline.deleteMany({
       where: { userId, externalId: { notIn: input.deadlines.map((d) => d.id) } },
     });
+    // alten Sammel-Knoten aufraeumen, sobald er leer ist
+    const legacy = await prisma.goal.findFirst({
+      where: { userId, title: LEGACY_CONTAINER_TITLE },
+      select: { id: true, _count: { select: { children: true } } },
+    });
+    if (legacy && legacy._count.children === 0) await prisma.goal.delete({ where: { id: legacy.id } });
   }
 
   if (input.todos) {

@@ -15,6 +15,24 @@ import { layoutMindmap, type MapNode } from "@/lib/goals/mindmap-layout";
 import { goalColor, goalIcon } from "./goal-icons";
 import { pathTo, useGoalActions, type GoalNode } from "./use-goals";
 import { pct, dueLabel } from "./format";
+import { STUDY, semesterInfo } from "@/lib/fh/semester";
+
+/** Wie viel Zeit eines Semesters / des Studiums schon vorbei ist (nur FH-Knoten). */
+function timeElapsed(goal: GoalNode, isRoot: boolean): number | null {
+  if (goal.area !== "FH") return null;
+  let start: Date | null = null;
+  let end: Date | null = null;
+  const m = /^(\d+)\. Semester/.exec(goal.title);
+  if (m) {
+    const info = semesterInfo(Number(m[1]));
+    start = info.start; end = info.end;
+  } else if (isRoot) {
+    start = semesterInfo(1).start; end = semesterInfo(STUDY.semesters).end;
+  }
+  if (!start || !end) return null;
+  const t = (Date.now() - start.getTime()) / (end.getTime() - start.getTime());
+  return Math.min(1, Math.max(0, t));
+}
 
 /* ------------------------------------------------------------------ */
 /* Pan & Zoom                                                          */
@@ -265,6 +283,28 @@ function DetailPanel({
 
       <div className="flex-1 space-y-5 overflow-y-auto p-4">
         {goal.description && <p className="text-sm text-muted-foreground">{goal.description}</p>}
+
+        {(() => {
+          const t = timeElapsed(goal, trail.length === 1);
+          if (t === null) return null;
+          const ahead = goal.progress - t;
+          return (
+            <div className="space-y-1.5">
+              <div className="relative h-2 overflow-hidden rounded-full bg-secondary">
+                <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${goal.progress * 100}%`, background: color }} />
+                <div className="absolute inset-y-[-2px] w-0.5 bg-foreground/70" style={{ left: `${t * 100}%` }} aria-hidden />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Erledigt <span className="font-data">{pct(goal.progress)}</span> · Zeit vorbei <span className="font-data">{pct(t)}</span>
+                {t > 0.02 && (
+                  <span className={cn(ahead >= -0.05 ? "text-primary" : "text-amber-700")}>
+                    {" "}· {ahead >= -0.05 ? "im Plan" : "etwas hinterher"}
+                  </span>
+                )}
+              </p>
+            </div>
+          );
+        })()}
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={goal.done ? "secondary" : "default"} onClick={() => update.mutate({ id: goal.id, done: !goal.done })}>
