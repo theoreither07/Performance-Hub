@@ -1,5 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0D0D0C"/>
-  <rect x="88" y="88" width="336" height="336" rx="48" fill="none" stroke="#8EC9AB" stroke-opacity="0.45" stroke-width="14"/>
-  <text x="256" y="368" font-family="'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace" font-size="280" font-weight="600" fill="#8EC9AB" text-anchor="middle">S</text>
+  <!-- Performance-Hub: Messinstrument (Skala + Zeiger), Salbei-Akzent #4f8f6f -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5c9d7d"/>
+      <stop offset="1" stop-color="#3f7a5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="#F6F3EA" stroke-linecap="round">
+    <!-- Skala (270°, unten offen) -->
+    <path d="M157 375 A140 140 0 1 1 355 375" stroke-width="34" stroke-opacity="0.28"/>
+    <!-- Fortschritt bis ~70 % -->
+    <path d="M157 375 A140 140 0 1 1 369.3 193.7" stroke-width="34"/>
+    <!-- Zeiger -->
+    <path d="M256 276 L330.4 221.9" stroke-width="26"/>
+  </g>
+  <circle cx="256" cy="276" r="26" fill="#F6F3EA"/>
 </svg>

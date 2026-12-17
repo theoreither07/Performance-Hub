@@ -6,7 +6,7 @@
 // - andere GET-API: Network-first mit Cache-Fallback
 // - Mutations (POST/PUT/PATCH/DELETE): Bypass SW komplett
 
-const CACHE = "dashboard-v98";
+const CACHE = "dashboard-v99";
 const APP_SHELL = ["/manifest.webmanifest"];
 
 // API-Pfade die per Stale-While-Revalidate cachebar sind.

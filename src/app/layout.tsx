@@ -39,10 +39,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="de" className={`${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
-        <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
-        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-        <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+        {/* ?v=2: neues Logo (Messinstrument) — Version erhoehen, wenn sich die Icons wieder aendern */}
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=2" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2" />
+        <link rel="icon" type="image/svg+xml" href="/icons/icon.svg?v=2" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=2" />
       </head>
       <body>
         <Providers>{children}</Providers>
