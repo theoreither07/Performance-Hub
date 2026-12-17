@@ -189,14 +189,17 @@ function GoalBubble({
       type="button"
       onClick={onSelect}
       className={cn(
-        "flex items-center gap-2 rounded-full border bg-card text-left shadow-sm transition-shadow",
+        "flex items-center gap-2 rounded-full text-left transition-shadow",
         small ? "max-w-[150px] px-3 py-1.5" : "max-w-[170px] px-3.5 py-2",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/30",
-        goal.done && "opacity-55",
+        // Erledigt: zuruecktreten (grau, gestrichelt, flach). Offen: kraeftiger Rand + Schatten.
+        goal.done
+          ? "border border-dashed border-border bg-secondary/60 opacity-45 shadow-none"
+          : "border-2 bg-card shadow-md",
         isNext && !goal.done && "ring-2 ring-primary ring-offset-2 ring-offset-background",
         selected && "shadow-lg",
       )}
-      style={{ borderColor: goal.done ? undefined : `${color}66` }}
+      style={{ borderColor: goal.done ? undefined : color }}
     >
       {goal.done ? (
         <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -206,7 +209,11 @@ function GoalBubble({
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
       )}
       <span className="min-w-0">
-        <span className={cn("line-clamp-2 leading-tight", small ? "text-xs" : "text-sm font-medium", goal.done && "line-through")}>
+        <span className={cn(
+          "line-clamp-2 leading-tight",
+          small ? "text-xs" : "text-sm",
+          goal.done ? "line-through text-muted-foreground" : small ? "font-medium" : "font-semibold",
+        )}>
           {goal.title}
         </span>
         {!goal.done && goal.leafCount > 1 && (
@@ -238,6 +245,26 @@ function InlineAdd({ placeholder, onAdd, pending }: { placeholder: string; onAdd
         <Plus className="h-4 w-4" />
       </Button>
     </form>
+  );
+}
+
+/** Offene oben, erledigte darunter in eigenem, eingeklapptem Block "Erledigt (n)". */
+function SplitDone<T extends { done: boolean }>({ items, render }: { items: T[]; render: (it: T) => React.ReactNode }) {
+  const open = items.filter((i) => !i.done);
+  const done = items.filter((i) => i.done);
+  if (items.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {open.length > 0 && <ul className="space-y-1.5">{open.map(render)}</ul>}
+      {done.length > 0 && (
+        <details className="group rounded-md bg-secondary/50 px-1 py-1">
+          <summary className="cursor-pointer list-none px-1 text-[11px] font-medium text-muted-foreground select-none">
+            <span className="inline-block transition-transform group-open:rotate-90">›</span> Erledigt ({done.length})
+          </summary>
+          <ul className="mt-1.5 space-y-1.5 opacity-70">{done.map(render)}</ul>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -328,19 +355,18 @@ function DetailPanel({
 
         <section className="space-y-2">
           <h3 className="text-xs font-medium text-muted-foreground">Unterziele</h3>
-          {kids.length > 0 && (
-            <ul className="space-y-1">
-              {kids.map((k) => (
-                <li key={k.id}>
-                  <button type="button" onClick={() => onSelect(k.id)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", k.done ? "bg-primary" : "")} style={k.done ? undefined : { background: color }} />
-                    <span className={cn("flex-1 truncate", k.done && "text-muted-foreground line-through")}>{k.title}</span>
-                    <span className="font-data text-[11px] text-muted-foreground">{pct(k.progress)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SplitDone
+            items={kids}
+            render={(k) => (
+              <li key={k.id}>
+                <button type="button" onClick={() => onSelect(k.id)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary">
+                  <span className={cn("h-2 w-2 shrink-0 rounded-full", k.done ? "bg-primary" : "")} style={k.done ? undefined : { background: color }} />
+                  <span className={cn("flex-1 truncate", k.done ? "text-muted-foreground line-through" : "font-medium")}>{k.title}</span>
+                  <span className="font-data text-[11px] text-muted-foreground">{pct(k.progress)}</span>
+                </button>
+              </li>
+            )}
+          />
           <InlineAdd
             placeholder="Unterziel hinzufügen"
             pending={create.isPending}
@@ -350,21 +376,20 @@ function DetailPanel({
 
         <section className="space-y-2">
           <h3 className="text-xs font-medium text-muted-foreground">ToDos</h3>
-          {goal.todos.length > 0 && (
-            <ul className="space-y-1.5">
-              {goal.todos.map((t) => (
-                <li key={t.id} className="flex items-start gap-2.5 px-1">
-                  <TodoCheckbox
-                    className="mt-0.5"
-                    checked={t.done}
-                    onCheck={(done) => toggleTodo.mutate({ todoId: t.id, done })}
-                    aria-label={`${t.title} erledigen`}
-                  />
-                  <span className={cn("text-sm leading-snug", t.done && "text-muted-foreground line-through")}>{t.title}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SplitDone
+            items={goal.todos}
+            render={(t) => (
+              <li key={t.id} className="flex items-start gap-2.5 px-1">
+                <TodoCheckbox
+                  className="mt-0.5"
+                  checked={t.done}
+                  onCheck={(done) => toggleTodo.mutate({ todoId: t.id, done })}
+                  aria-label={`${t.title} erledigen`}
+                />
+                <span className={cn("text-sm leading-snug", t.done ? "text-muted-foreground line-through" : "font-medium")}>{t.title}</span>
+              </li>
+            )}
+          />
           <InlineAdd
             placeholder="ToDo für heute"
             pending={makeTodo.isPending}
@@ -487,8 +512,10 @@ export function GoalMap({
                 style={{ left: n.x, top: n.y }}
               >
                 <div className={cn(
-                  "flex max-w-[150px] items-center gap-2 rounded-md border border-dashed border-border bg-background/95 px-2 py-1 shadow-sm",
-                  todo.done && "opacity-50",
+                  "flex max-w-[150px] items-center gap-2 rounded-md px-2 py-1",
+                  todo.done
+                    ? "border border-dashed border-border bg-secondary/60 opacity-40"
+                    : "border border-border bg-background shadow-sm",
                 )}>
                   <TodoCheckbox
                     checked={todo.done}

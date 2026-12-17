@@ -163,7 +163,19 @@ function TodoListPanel({ area, extraFilter }: { area: LifeArea | "ALL"; extraFil
                   Noch keine Aufgaben. Oben eintippen oder ueber das Plus mit Details anlegen.
                 </p>
               )}
-              {listTodos?.map((t) => <TodoRow key={t.id} todo={t} showArea={area === "ALL"} />)}
+              {listTodos?.filter((t) => t.status !== "DONE").map((t) => <TodoRow key={t.id} todo={t} showArea={area === "ALL"} />)}
+              {(() => {
+                const doneList = listTodos?.filter((t) => t.status === "DONE") ?? [];
+                if (doneList.length === 0) return null;
+                return (
+                  <div className="mt-4 rounded-lg bg-muted/40 px-3 pt-2 pb-1">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      Erledigt ({doneList.length})
+                    </p>
+                    {doneList.map((t) => <TodoRow key={t.id} todo={t} showArea={area === "ALL"} />)}
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <div>

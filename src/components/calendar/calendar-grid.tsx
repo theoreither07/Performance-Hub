@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import type { CalendarEvent } from "@/types/domain";
 import { CATEGORY_META, CATEGORY_ORDER, categoryOf, type EventCategory } from "@/lib/calendar/categories";
 import { cn } from "@/lib/utils/cn";
+import { useLongPressDrag, longPressStyle } from "@/hooks/use-long-press-drag";
 
 const HOUR_START = 6;
 const HOUR_END = 24;
@@ -312,50 +313,46 @@ function EventBlock({ placed, onEdit, onMove, moving }: { placed: Placed; onEdit
   const widthPct = 100 / cols;
 
   const dur = endM - startM;
-  const dragRef = React.useRef<{ id: number; originY: number; active: boolean } | null>(null);
-  const suppress = React.useRef(false);
   const [preview, setPreview] = React.useState<number | null>(null);
+  const previewRef = React.useRef<number | null>(null);
 
   const clamp = React.useCallback((m: number) => Math.min(END_MIN - dur, Math.max(DAY_MIN, Math.round(m / 15) * 15)), [dur]);
 
-  const down = (e: React.PointerEvent) => {
-    if (!editable || (e.pointerType === "mouse" && e.button !== 0)) return;
-    dragRef.current = { id: e.pointerId, originY: e.clientY, active: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const mv = (e: React.PointerEvent) => {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.id) return;
-    const dy = e.clientY - d.originY;
-    if (!d.active && Math.abs(dy) > 5) d.active = true;
-    if (d.active) setPreview(clamp(startM + (dy / ROW_H) * 60));
-  };
-  const finish = (commit: boolean) => {
-    const d = dragRef.current;
-    dragRef.current = null;
-    if (d?.active) {
-      suppress.current = true;
-      window.setTimeout(() => { suppress.current = false; }, 60);
-      if (commit && preview !== null && preview !== startM) onMove(preview);
-    }
-    setPreview(null);
-  };
+  // Touch: kurz festhalten, dann ziehen. Maus: direkt ziehen.
+  const lp = useLongPressDrag({
+    enabled: editable,
+    onActivate: () => { previewRef.current = startM; setPreview(startM); },
+    onDrag: ({ dy }) => {
+      const m = clamp(startM + (dy / ROW_H) * 60);
+      previewRef.current = m;
+      setPreview(m);
+    },
+    onDrop: (commit) => {
+      const m = previewRef.current;
+      previewRef.current = null;
+      setPreview(null);
+      if (commit && m !== null && m !== startM) onMove(m);
+    },
+  });
 
   const dragging = preview !== null;
   const showStart = dragging ? preview! : startM;
 
   return (
     <div
-      onClick={(e) => { e.stopPropagation(); if (suppress.current) return; if (editable) onEdit(); }}
-      onPointerDown={down}
-      onPointerMove={mv}
-      onPointerUp={() => finish(true)}
-      onPointerCancel={() => finish(false)}
+      ref={lp.bind.ref}
+      onClick={(e) => { e.stopPropagation(); if (lp.wasDrag()) return; if (editable) onEdit(); }}
+      onPointerDown={lp.bind.onPointerDown}
+      onPointerMove={lp.bind.onPointerMove}
+      onPointerUp={lp.bind.onPointerUp}
+      onPointerCancel={lp.bind.onPointerCancel}
+      onContextMenu={lp.bind.onContextMenu}
       className={cn(
         "absolute rounded-md border px-1.5 py-1 text-[10px] overflow-hidden text-foreground",
         cls,
         editable ? "cursor-grab" : "cursor-default",
         dragging ? "z-30 ring-2 ring-primary/70 cursor-grabbing shadow-lg opacity-95" : "transition-all",
+        lp.pressing && "scale-[0.97]",
         moving && "opacity-70",
       )}
       style={{
@@ -363,9 +360,9 @@ function EventBlock({ placed, onEdit, onMove, moving }: { placed: Placed; onEdit
         height,
         left: `calc(${leftPct}% + 2px)`,
         width: `calc(${widthPct}% - 4px)`,
-        touchAction: editable ? "none" : undefined,
+        ...(editable ? longPressStyle : {}),
       }}
-      title={editable ? "Klicken zum Bearbeiten · Ziehen zum Verschieben" : ev.recurring ? "Serientermin — im Google-Kalender bearbeiten" : "Nur-Lesen"}
+      title={editable ? "Klicken zum Bearbeiten · Ziehen (Handy: gedrückt halten) zum Verschieben" : ev.recurring ? "Serientermin — im Google-Kalender bearbeiten" : "Nur-Lesen"}
     >
       <div className="flex items-center gap-1">
         {Icon ? <Icon className="h-2.5 w-2.5 shrink-0" /> : !editable && ev.recurring ? <Lock className="h-2.5 w-2.5 shrink-0 opacity-60" /> : null}

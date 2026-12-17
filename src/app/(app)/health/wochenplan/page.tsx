@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { ScheduleTrainingsCard } from "@/components/health/schedule-trainings-card";
 import { CalendarEventEditDialog } from "@/components/calendar/edit-event-dialog";
 import { cn } from "@/lib/utils/cn";
+import { useLongPressDrag, longPressStyle } from "@/hooks/use-long-press-drag";
 import type { CalendarEvent } from "@/types/domain";
 
 interface ProposedSession {
@@ -1406,7 +1407,7 @@ function ProposedSlot({
     icon: Footprints,
   };
   const Icon = typeStyle.icon;
-  const ref = React.useRef<HTMLDivElement>(null);
+  const ref = React.useRef<HTMLDivElement | null>(null);
   const [tipPos, setTipPos] = React.useState<{ left: number; top: number; width: number } | null>(null);
 
   const showTip = React.useCallback(() => {
@@ -1433,10 +1434,9 @@ function ProposedSlot({
   // --- Drag-Verschieben: Zeit (vertikal) UND Tag (horizontal) via Cursor-Position ---
   const startMin = hmToMinutes(session.start);
   const durMin = Math.max(15, hmToMinutes(session.end) - startMin || 60);
-  const dragRef = React.useRef<{ pointerId: number; originX: number; originY: number; active: boolean } | null>(null);
-  const suppressClick = React.useRef(false);
   // Ziel beim Ziehen: Tag + Startminute + Label + Cursor-Position (fuer den Ghost).
   const [drag, setDrag] = React.useState<{ dateKey: string; startMin: number; label: string; x: number; y: number } | null>(null);
+  const dragTarget = React.useRef<typeof drag>(null);
 
   const clampStart = React.useCallback((m: number) => {
     const lo = HOUR_START * 60;
@@ -1444,72 +1444,69 @@ function ProposedSlot({
     return Math.min(hi, Math.max(lo, m));
   }, [durMin]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (!onMove || (e.pointerType === "mouse" && e.button !== 0)) return;
-    dragRef.current = { pointerId: e.pointerId, originX: e.clientX, originY: e.clientY, active: false };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    const d = dragRef.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    if (!d.active && (Math.abs(e.clientX - d.originX) > 5 || Math.abs(e.clientY - d.originY) > 5)) {
-      d.active = true;
-      hideTip();
-    }
-    if (d.active) {
-      const p = resolvePos?.(e.clientX, e.clientY);
-      if (p) setDrag({ dateKey: p.dateKey, startMin: clampStart(p.startMin), label: p.label, x: e.clientX, y: e.clientY });
-    }
-  };
-  const finishDrag = (commit: boolean) => {
-    const d = dragRef.current;
-    dragRef.current = null;
-    if (d?.active) {
-      suppressClick.current = true;
-      window.setTimeout(() => { suppressClick.current = false; }, 50);
-      if (commit && drag && onMove && (drag.dateKey !== dateKey || drag.startMin !== startMin)) {
-        onMove(drag.dateKey, minutesToHm(drag.startMin));
+  // Touch: kurz festhalten, dann ziehen. Maus: direkt ziehen.
+  const lp = useLongPressDrag({
+    enabled: Boolean(onMove),
+    onActivate: hideTip,
+    onDrag: ({ clientX, clientY }) => {
+      const p = resolvePos?.(clientX, clientY);
+      if (!p) return;
+      const next = { dateKey: p.dateKey, startMin: clampStart(p.startMin), label: p.label, x: clientX, y: clientY };
+      dragTarget.current = next;
+      setDrag(next);
+    },
+    onDrop: (commit) => {
+      const t = dragTarget.current;
+      dragTarget.current = null;
+      setDrag(null);
+      if (commit && t && onMove && (t.dateKey !== dateKey || t.startMin !== startMin)) {
+        onMove(t.dateKey, minutesToHm(t.startMin));
       }
-    }
-    setDrag(null);
+    },
+  });
+  const setRefs = (el: HTMLDivElement | null) => {
+    ref.current = el;
+    lp.bind.ref(el);
   };
 
-  const dragging = drag !== null;
+  const dragging = drag !== null || lp.active;
   const displayStart = session.start;
   const displayEnd = session.end;
 
   return (
     <>
       <div
-        ref={ref}
+        ref={setRefs}
         onMouseEnter={showTip}
         onMouseLeave={hideTip}
         onFocus={showTip}
         onBlur={hideTip}
         onClick={(e) => {
           e.stopPropagation();
-          if (suppressClick.current) return; // Drop war ein Drag, kein Klick
+          if (lp.wasDrag()) return; // Drop war ein Drag, kein Klick
           if (onEdit) { hideTip(); onEdit(); }
           else toggleTip();
         }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={() => finishDrag(true)}
-        onPointerCancel={() => finishDrag(false)}
+        onPointerDown={lp.bind.onPointerDown}
+        onPointerMove={lp.bind.onPointerMove}
+        onPointerUp={lp.bind.onPointerUp}
+        onPointerCancel={lp.bind.onPointerCancel}
+        onContextMenu={lp.bind.onContextMenu}
         tabIndex={0}
         className={cn(
           "absolute rounded-md px-1.5 py-1 text-[10px] z-10 text-foreground",
           onMove ? "cursor-grab" : "cursor-pointer",
-          dragging ? "opacity-40 cursor-grabbing" : "transition-all",
+          dragging ? "opacity-40 cursor-grabbing ring-2 ring-primary/70" : "transition-all",
+          lp.pressing && "scale-[0.97]",
           typeStyle.bg,
           typeStyle.border,
         )}
         style={{
           ...style,
-          // touch-action none: Touch-Drag verschiebt die Session statt die Seite zu scrollen
-          touchAction: onMove ? "none" : undefined,
+          // Scrollen bleibt erlaubt; erst nach Festhalten verschiebt Ziehen die Session
+          ...(onMove ? longPressStyle : {}),
         }}
-        title={onEdit ? "Klicken zum Bearbeiten · Ziehen zum Verschieben" : onMove ? "Ziehen zum Verschieben" : undefined}
+        title={onEdit ? "Klicken zum Bearbeiten · Ziehen (Handy: gedrückt halten) zum Verschieben" : onMove ? "Ziehen (Handy: gedrückt halten) zum Verschieben" : undefined}
       >
         <div className="flex items-center gap-1">
           <Icon className="h-3 w-3 shrink-0" />

@@ -55,7 +55,8 @@ export function TodoRow({ todo, showArea = true }: { todo: LocalTodo; showArea?:
         "group flex items-start gap-3 py-3 px-2 -mx-2 rounded-lg border-b border-border/40 last:border-0",
         "transition-colors duration-200 hover:bg-accent/40",
         justCompleted && "animate-todo-complete",
-        done && "opacity-60",
+        done && "opacity-50",
+        !done && overdue && "border-l-2 border-l-destructive pl-3",
       )}
     >
       <div className="pt-0.5">
