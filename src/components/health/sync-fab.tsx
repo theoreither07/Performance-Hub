@@ -56,8 +56,9 @@ export function SyncFab() {
       aria-label="Garmin Sync"
       className={cn(
         "fixed z-30",
-        "right-4 bottom-[calc(env(safe-area-inset-bottom)+76px)]",
-        "sm:bottom-6 sm:right-6",
+        // ueber dem Coach-Chat-Button (der sitzt mobil bei +72px)
+        "right-4 bottom-[calc(env(safe-area-inset-bottom)+132px)]",
+        "lg:bottom-24 lg:right-5",
         "h-14 w-14 rounded-full shadow-lg shadow-primary/20",
         "bg-primary text-primary-foreground",
         "flex items-center justify-center",

@@ -136,7 +136,8 @@ export function CoachChat() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-50 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform safe-bottom"
+          // Mobil ueber der unteren Navigationsleiste (h-14) statt darauf, damit die Tabs klickbar bleiben
+          className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+72px)] lg:bottom-5 lg:right-5 z-50 h-12 w-12 lg:h-14 lg:w-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
           aria-label="Coach-Chat oeffnen"
         >
           <MessageCircle className="h-6 w-6" />
