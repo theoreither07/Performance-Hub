@@ -740,6 +740,10 @@ model Goal {
   weight         Int       @default(1)
   sortOrder      Int       @default(0)
   longTermGoalId String?
+  // Von Hand verschobene Position auf der Zielkarte, relativ zur automatischen
+  // Anordnung (und zum Elternknoten). null = automatische Position.
+  mapDx          Float?
+  mapDy          Float?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

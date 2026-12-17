@@ -82,6 +82,8 @@ export interface GoalInput {
   weight?: number;
   done?: boolean;
   moveBy?: -1 | 1;
+  mapDx?: number | null;
+  mapDy?: number | null;
 }
 
 const ERROR_TEXT: Record<string, string> = {
@@ -112,11 +114,16 @@ export function useGoalActions() {
   const update = useMutation({
     mutationFn: ({ id, ...input }: GoalInput & { id: string }) => call(`/api/goals/${id}`, "PATCH", input),
     // Abhaken fuehlt sich sofort an: Status lokal setzen, Fortschritt kommt mit dem Refetch
-    onMutate: async ({ id, done }) => {
-      if (done === undefined) return;
+    // Kartenposition ebenso, sonst springt der Knoten nach dem Loslassen kurz zurueck.
+    onMutate: async ({ id, done, mapDx, mapDy }) => {
+      const patch: Partial<GoalNode> = {};
+      if (done !== undefined) patch.done = done;
+      if (mapDx !== undefined) patch.mapDx = mapDx ?? 0;
+      if (mapDy !== undefined) patch.mapDy = mapDy ?? 0;
+      if (Object.keys(patch).length === 0) return;
       await qc.cancelQueries({ queryKey: ["goals"] });
       qc.setQueryData<GoalsResponse>(["goals"], (old) =>
-        old ? { ...old, goals: old.goals.map((g) => (g.id === id ? { ...g, done } : g)) } : old,
+        old ? { ...old, goals: old.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) } : old,
       );
     },
     ...after,

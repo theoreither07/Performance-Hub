@@ -23,6 +23,9 @@ const patchSchema = z.object({
   done: z.boolean().optional(),
   /** -1 = eine Position nach oben, +1 = nach unten (innerhalb der Geschwister) */
   moveBy: z.union([z.literal(-1), z.literal(1)]).optional(),
+  /** Von Hand verschobene Position auf der Zielkarte (relativ zur automatischen) */
+  mapDx: z.number().finite().min(-50000).max(50000).nullable().optional(),
+  mapDy: z.number().finite().min(-50000).max(50000).nullable().optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -70,6 +73,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       targetDate: body.targetDate === undefined ? undefined : body.targetDate ? new Date(body.targetDate) : null,
       longTermGoalId: body.longTermGoalId,
       weight: body.weight,
+      mapDx: body.mapDx,
+      mapDy: body.mapDy,
       doneAt: body.done === undefined ? undefined : body.done ? goal.doneAt ?? new Date() : null,
     },
   });

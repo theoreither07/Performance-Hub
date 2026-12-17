@@ -4,6 +4,8 @@
  * Zielkarte: Mindmap mit Hauptzielen in der Mitte, Unterzielen und ToDos nach
  * aussen. Verschieben per Ziehen, Zoomen per Zwei-Finger-Pinch, Mausrad oder
  * Buttons. Antippen eines Knotens oeffnet unten/rechts das Detail-Panel.
+ * Knoten gedrueckt halten und ziehen verschiebt ihn samt Unterzielen
+ * (gespeichert als Goal.mapDx/mapDy relativ zur automatischen Anordnung).
  */
 import * as React from "react";
 import Link from "next/link";
@@ -51,6 +53,8 @@ function usePanZoom(ref: React.RefObject<HTMLDivElement | null>) {
   const gesture = React.useRef<{ dist: number; k: number; mx: number; my: number; vx: number; vy: number } | null>(null);
   const moved = React.useRef(false);
   const start = React.useRef<{ x: number; y: number } | null>(null);
+  /** true, solange ein Knoten gezogen wird: dann bewegt sich die Karte nicht mit */
+  const lock = React.useRef(false);
 
   const zoomAt = React.useCallback((cx: number, cy: number, nextK: number) => {
     setView((v) => {
@@ -96,6 +100,7 @@ function usePanZoom(ref: React.RefObject<HTMLDivElement | null>) {
       const prev = pointers.current.get(e.pointerId)!;
       const p = local(e);
       pointers.current.set(e.pointerId, p);
+      if (lock.current) return;
       if (pointers.current.size === 2 && gesture.current) {
         const [a, b] = [...pointers.current.values()];
         const g = gesture.current;
@@ -142,7 +147,124 @@ function usePanZoom(ref: React.RefObject<HTMLDivElement | null>) {
     };
   }, [ref, zoomAt]);
 
-  return { view, setView, zoomAt };
+  return { view, setView, zoomAt, viewRef, lock };
+}
+
+/* ------------------------------------------------------------------ */
+/* Knoten verschieben (gedrueckt halten, dann ziehen)                  */
+/* ------------------------------------------------------------------ */
+
+const HOLD_MS = 400;
+const HOLD_SLOP = 8;
+
+interface LiveDrag { id: string; dx: number; dy: number }
+
+/**
+ * Knoten kurz gedrueckt halten -> er "hebt ab" (Vibration), dann folgt er dem
+ * Finger/der Maus. Bewegt man sich vor Ablauf der Haltezeit, ist es ein normales
+ * Verschieben der Karte. Gespeichert wird die Verschiebung relativ zur
+ * automatischen Position; Unterziele wandern mit.
+ */
+function useNodeDrag({
+  viewRef, lock, onDrop,
+}: {
+  viewRef: React.RefObject<View>;
+  lock: React.MutableRefObject<boolean>;
+  onDrop: (id: string, dx: number, dy: number) => void;
+}) {
+  const [live, setLive] = React.useState<LiveDrag | null>(null);
+  const [holding, setHolding] = React.useState<string | null>(null);
+  const suppressClick = React.useRef(false);
+  const cleanup = React.useRef<(() => void) | null>(null);
+
+  React.useEffect(() => () => cleanup.current?.(), []);
+
+  const onPointerDown = (e: React.PointerEvent, goal: GoalNode) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    cleanup.current?.();
+    const el = e.currentTarget as HTMLElement;
+    const st = {
+      pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, active: false,
+      baseDx: goal.mapDx ?? 0, baseDy: goal.mapDy ?? 0, last: null as LiveDrag | null,
+    };
+    setHolding(goal.id);
+
+    const end = (commit: boolean) => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("pointerdown", otherDown);
+      cleanup.current = null;
+      lock.current = false;
+      setHolding(null);
+      if (!st.active) return;
+      // Der Klick nach dem Loslassen soll kein Antippen (Detail-Panel) ausloesen
+      suppressClick.current = true;
+      window.setTimeout(() => { suppressClick.current = false; }, 80);
+      const last = st.last;
+      if (commit && last && (last.dx !== st.baseDx || last.dy !== st.baseDy)) {
+        onDrop(goal.id, Math.round(last.dx), Math.round(last.dy));
+      }
+      setLive(null);
+    };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== st.pointerId) return;
+      const dx = ev.clientX - st.sx;
+      const dy = ev.clientY - st.sy;
+      if (!st.active) {
+        // Vor Ablauf der Haltezeit bewegt -> Karte verschieben, nicht den Knoten
+        if (Math.hypot(dx, dy) > HOLD_SLOP) end(false);
+        return;
+      }
+      const k = viewRef.current?.k || 1;
+      st.last = { id: goal.id, dx: st.baseDx + dx / k, dy: st.baseDy + dy / k };
+      setLive(st.last);
+    };
+    const up = (ev: PointerEvent) => { if (ev.pointerId === st.pointerId) end(true); };
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId === st.pointerId) end(false); };
+    // Zweiter Finger (Pinch-Zoom) bricht das Halten ab
+    const otherDown = (ev: PointerEvent) => { if (ev.pointerId !== st.pointerId && !st.active) end(false); };
+
+    const timer = window.setTimeout(() => {
+      st.active = true;
+      lock.current = true;
+      setHolding(null);
+      st.last = { id: goal.id, dx: st.baseDx, dy: st.baseDy };
+      setLive(st.last);
+      try { el.setPointerCapture(st.pointerId); } catch { /* egal */ }
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        try { navigator.vibrate(15); } catch { /* egal */ }
+      }
+    }, HOLD_MS);
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("pointerdown", otherDown);
+    cleanup.current = () => end(false);
+  };
+
+  return { live, holding, onPointerDown, wasDrag: () => suppressClick.current };
+}
+
+/** Verschiebung jedes Ziels inkl. aller Vorfahren (Unterziele wandern mit). */
+function useOffsets(byId: Map<string, GoalNode>, live: LiveDrag | null) {
+  return React.useMemo(() => {
+    const cache = new Map<string, { x: number; y: number }>();
+    const get = (id: string, depth = 0): { x: number; y: number } => {
+      const hit = cache.get(id);
+      if (hit) return hit;
+      const g = byId.get(id);
+      if (!g || depth > 50) return { x: 0, y: 0 };
+      const own = live?.id === id ? { x: live.dx, y: live.dy } : { x: g.mapDx ?? 0, y: g.mapDy ?? 0 };
+      const up = g.parentId ? get(g.parentId, depth + 1) : { x: 0, y: 0 };
+      const r = { x: own.x + up.x, y: own.y + up.y };
+      cache.set(id, r);
+      return r;
+    };
+    return get;
+  }, [byId, live]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -340,6 +462,11 @@ function DetailPanel({
           <Button size="sm" variant="ghost" asChild>
             <Link href={`/goals/${goal.id}`}>Bearbeiten <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
           </Button>
+          {(goal.mapDx || goal.mapDy) ? (
+            <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: goal.id, mapDx: null, mapDy: null })}>
+              Position zurücksetzen
+            </Button>
+          ) : null}
         </div>
 
         {next && (
@@ -409,15 +536,29 @@ export function GoalMap({
   roots, byId, focusId, showDoneTodos = false,
 }: { roots: GoalNode[]; byId: Map<string, GoalNode>; focusId?: string | null; showDoneTodos?: boolean }) {
   const boxRef = React.useRef<HTMLDivElement>(null);
-  const { view, setView, zoomAt } = usePanZoom(boxRef);
+  const { view, setView, zoomAt, viewRef, lock } = usePanZoom(boxRef);
   const [selected, setSelected] = React.useState<string | null>(focusId ?? null);
-  const { toggleTodo } = useGoalActions();
+  const { toggleTodo, update } = useGoalActions();
+
+  const drag = useNodeDrag({
+    viewRef,
+    lock,
+    onDrop: (id, mapDx, mapDy) => update.mutate({ id, mapDx, mapDy }),
+  });
+  const offsetOf = useOffsets(byId, drag.live);
 
   const layout = React.useMemo(
     () => layoutMindmap(roots, byId, { showDoneTodos }),
     [roots, byId, showDoneTodos],
   );
-  const pos = React.useMemo(() => new Map(layout.nodes.map((n) => [n.key, n])), [layout]);
+  // Automatische Position + von Hand verschobene Versaetze (inkl. Vorfahren)
+  const pos = React.useMemo(
+    () => new Map(layout.nodes.map((n) => {
+      const o = offsetOf(n.kind === "todo" ? n.goalId : n.id);
+      return [n.key, { ...n, x: n.x + o.x, y: n.y + o.y }];
+    })),
+    [layout, offsetOf],
+  );
 
   // Naechste Schritte aller Hauptziele hervorheben
   const nextIds = React.useMemo(() => new Set(roots.map((r) => r.nextStepId).filter(Boolean) as string[]), [roots]);
@@ -455,7 +596,7 @@ export function GoalMap({
     else fit();
   }, [layout, focusId, pos, fit, centerOn]);
 
-  const select = (id: string) => setSelected(id);
+  const select = (id: string) => { if (!drag.wasDrag()) setSelected(id); };
   const selectedGoal = selected ? byId.get(selected) : undefined;
 
   const zoomBy = (f: number) => {
@@ -469,7 +610,10 @@ export function GoalMap({
     <div
       ref={boxRef}
       className="relative h-full w-full touch-none select-none overflow-hidden rounded-xl border border-border bg-[radial-gradient(circle,hsl(var(--border))_1px,transparent_1px)] [background-size:24px_24px] cursor-grab active:cursor-grabbing"
+      style={{ WebkitTouchCallout: "none" }}
       onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}
+      // Langes Druecken soll kein Kontextmenue (Android) oeffnen
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div
         className="absolute left-0 top-0 origin-top-left"
@@ -505,11 +649,12 @@ export function GoalMap({
             const goal = byId.get(n.goalId);
             const todo = goal?.todos.find((t) => t.id === n.id);
             if (!todo) return null;
+            const p = pos.get(n.key) ?? n;
             return (
               <div
                 key={n.key}
                 className="absolute -translate-x-1/2 -translate-y-1/2"
-                style={{ left: n.x, top: n.y }}
+                style={{ left: p.x, top: p.y }}
               >
                 <div className={cn(
                   "flex max-w-[150px] items-center gap-2 rounded-md px-2 py-1",
@@ -529,11 +674,19 @@ export function GoalMap({
           }
           const goal = byId.get(n.id);
           if (!goal) return null;
+          const p = pos.get(n.key) ?? n;
+          const lifted = drag.live?.id === goal.id;
           return (
             <div
               key={n.key}
-              className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: n.x, top: n.y }}
+              className={cn(
+                "absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150",
+                drag.holding === goal.id && "scale-95",
+                lifted && "z-30 scale-110 drop-shadow-xl",
+              )}
+              style={{ left: p.x, top: p.y }}
+              onPointerDown={(e) => drag.onPointerDown(e, goal)}
+              title="Gedrückt halten zum Verschieben"
             >
               <GoalBubble
                 goal={goal}

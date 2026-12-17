@@ -24,6 +24,8 @@ export interface GoalRow {
   weight: number;
   sortOrder: number;
   longTermGoalId: string | null;
+  mapDx?: number | null;
+  mapDy?: number | null;
 }
 
 export interface GoalTodo {
@@ -68,6 +70,9 @@ export interface GoalNode {
   /** id der kleinsten offenen Etappe in diesem Teilbaum, null wenn alles erledigt */
   nextStepId: string | null;
   depth: number;
+  /** Von Hand verschobene Kartenposition relativ zur automatischen (0 = nicht verschoben) */
+  mapDx?: number;
+  mapDy?: number;
 }
 
 export function computeGoalTree(
@@ -145,6 +150,8 @@ export function computeGoalTree(
       sport,
       nextStepId,
       depth,
+      mapDx: row.mapDx ?? 0,
+      mapDy: row.mapDy ?? 0,
     };
     nodes.set(row.id, node);
     return node;
