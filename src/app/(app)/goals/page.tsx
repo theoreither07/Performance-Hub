@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
+import { CalendarDays, Network, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils/cn";
 import { useGoals, useGoalActions, type GoalNode } from "@/components/goals/use-goals";
 import { GoalForm } from "@/components/goals/goal-form";
 import { GoalMap } from "@/components/goals/goal-map";
+import { WeekView } from "@/components/goals/week-view";
 
 type Filter = "alle" | "privat" | "beruflich";
 const FILTER_AREAS: Record<Filter, GoalNode["area"][]> = {
@@ -20,20 +21,38 @@ const FILTER_AREAS: Record<Filter, GoalNode["area"][]> = {
 function GoalsPageInner() {
   const params = useSearchParams();
   const focus = params.get("focus");
-  const { roots, byId, longTermGoals, isLoading, isError, refetch } = useGoals();
+  const { roots, byId, longTermGoals, isLoading, isError, refetch, data } = useGoals();
   const { create } = useGoalActions();
   const [filter, setFilter] = React.useState<Filter>("alle");
   const [adding, setAdding] = React.useState(false);
   const [showDone, setShowDone] = React.useState(false);
+  const [view, setView] = React.useState<"karte" | "woche">(params.get("view") === "woche" ? "woche" : "karte");
 
   const visible = roots.filter((g) => FILTER_AREAS[filter].includes(g.area) && (showDone || !g.done));
   // Karte bei Filterwechsel neu einpassen
   const mapKey = `${filter}-${showDone}-${visible.map((r) => r.id).join(",")}`;
 
   return (
-    <div className="flex h-[calc(100dvh-10rem)] flex-col gap-3 lg:h-[calc(100dvh-5.5rem)]">
+    <div className={cn("flex flex-col gap-3", view === "karte" && "h-[calc(100dvh-10rem)] lg:h-[calc(100dvh-5.5rem)]")}>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-2 text-2xl font-semibold tracking-tight">Ziele</h1>
+        <div className="flex rounded-lg border border-border bg-card p-0.5 text-sm" role="tablist" aria-label="Ansicht">
+          {([["karte", "Karte", Network], ["woche", "Woche", CalendarDays]] as const).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors",
+                view === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          ))}
+        </div>
         <div className="flex rounded-lg border border-border bg-card p-0.5 text-sm" role="tablist" aria-label="Bereich">
           {(["alle", "privat", "beruflich"] as Filter[]).map((f) => (
             <button
@@ -51,10 +70,10 @@ function GoalsPageInner() {
             </button>
           ))}
         </div>
-        <label className="ml-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+        {view === "karte" && <label className="ml-1 flex items-center gap-1.5 text-sm text-muted-foreground">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-[hsl(var(--primary))]" />
           Erreichte zeigen
-        </label>
+        </label>}
         <Button size="sm" className="ml-auto" onClick={() => setAdding((a) => !a)}>
           <Plus className="mr-1 h-4 w-4" /> Hauptziel
         </Button>
@@ -80,9 +99,15 @@ function GoalsPageInner() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1">
+      <div className={cn(view === "karte" && "min-h-0 flex-1")}>
         {isLoading ? (
-          <Skeleton className="h-full w-full rounded-xl" />
+          <Skeleton className={cn("w-full rounded-xl", view === "karte" ? "h-full" : "h-96")} />
+        ) : view === "woche" ? (
+          <WeekView
+            goals={data?.goals ?? []}
+            byId={byId}
+            sides={filter === "privat" ? ["privat"] : filter === "beruflich" ? ["beruflich"] : ["privat", "beruflich"]}
+          />
         ) : visible.length === 0 ? (
           <div className="grid h-full place-items-center rounded-xl border border-dashed border-border p-6 text-center">
             <div className="max-w-sm space-y-2">
@@ -100,7 +125,7 @@ function GoalsPageInner() {
           <GoalMap key={mapKey} roots={visible} byId={byId} focusId={focus} />
         )}
       </div>
-      <p className="hidden text-xs text-muted-foreground sm:block">
+      <p className={cn("hidden text-xs text-muted-foreground", view === "karte" && "sm:block")}>
         Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. Ziel antippen für Details, Unterziele und ToDos.
       </p>
     </div>

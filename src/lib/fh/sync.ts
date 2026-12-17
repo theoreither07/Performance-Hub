@@ -41,6 +41,11 @@ export const fhSyncSchema = z.object({
 });
 export type FhSyncInput = z.infer<typeof fhSyncSchema>;
 
+/** Kalendertag (Wiener Zeit) als UTC-Mitternacht fuer @db.Date-Spalten. */
+function dayOnly(d: Date | null): Date | null {
+  return d ? new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) : null;
+}
+
 function parseDue(v?: string | null): Date | null {
   if (!v) return null;
   const d = new Date(v);
@@ -119,14 +124,14 @@ export async function applyFhSync(userId: string, input: FhSyncInput) {
       if (row.goalId) {
         await prisma.goal.updateMany({
           where: { id: row.goalId, userId },
-          data: { title, targetDate: due, parentId },
+          data: { title, targetDate: dayOnly(due), parentId },
         });
         if (doneAt) {
           await prisma.goal.updateMany({ where: { id: row.goalId, userId, doneAt: null }, data: { doneAt } });
         }
       } else {
         const stage = await prisma.goal.create({
-          data: { userId, parentId, area: "FH", title, targetDate: due, icon: "file-text", doneAt },
+          data: { userId, parentId, area: "FH", title, targetDate: dayOnly(due), icon: "file-text", doneAt },
         });
         await prisma.fhDeadline.update({ where: { id: row.id }, data: { goalId: stage.id } });
         result.stages++;
