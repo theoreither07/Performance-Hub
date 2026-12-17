@@ -9,6 +9,9 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Direkte (nicht gepoolte) Verbindung fuer Schema-Aenderungen (db push).
+  // Lokal identisch mit DATABASE_URL, bei Neon die URL ohne "-pooler".
+  directUrl = env("DIRECT_URL")
 }
 
 // =========================================================
