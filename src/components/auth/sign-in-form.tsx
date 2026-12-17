@@ -38,7 +38,7 @@ export function SignInForm() {
           </div>
         )}
         {error === "Configuration" && (
-          <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-lg p-3 text-sm">
+          <div className="bg-amber-500/10 border border-amber-500/30 text-amber-800 rounded-lg p-3 text-sm">
             OAuth ist nicht korrekt konfiguriert. Pruefe GOOGLE_CLIENT_ID/SECRET und NEXTAUTH_URL.
           </div>
         )}

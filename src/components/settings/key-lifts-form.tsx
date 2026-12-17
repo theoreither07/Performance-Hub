@@ -109,7 +109,7 @@ function LiftRow({
     <div className="rounded-lg border border-border/40 bg-muted/20 p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold">{lift.name}</p>
-        <Button variant="ghost" size="sm" onClick={onDelete} className="h-7 -mr-2 text-muted-foreground hover:text-red-400">
+        <Button variant="ghost" size="sm" onClick={onDelete} className="h-7 -mr-2 text-muted-foreground hover:text-red-600">
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>

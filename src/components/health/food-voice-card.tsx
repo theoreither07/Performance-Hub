@@ -227,7 +227,7 @@ export function FoodVoiceCard() {
                 type="button"
                 onClick={recording ? stopRecording : startRecording}
                 className={`absolute top-2 right-2 h-8 w-8 rounded-full flex items-center justify-center transition-colors ${
-                  recording ? "bg-red-500/20 text-red-300 animate-pulse" : "bg-primary/10 text-primary hover:bg-primary/20"
+                  recording ? "bg-red-500/20 text-red-700 animate-pulse" : "bg-primary/10 text-primary hover:bg-primary/20"
                 }`}
                 title={recording ? "Aufnahme stoppen" : "Aufnahme starten (deutsch)"}
                 aria-label={recording ? "Aufnahme stoppen" : "Voice-Aufnahme starten"}
@@ -239,7 +239,7 @@ export function FoodVoiceCard() {
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] text-muted-foreground">
               {recording ? (
-                <span className="text-red-300">● Aufnahme läuft — Text wird live übersetzt</span>
+                <span className="text-red-700">● Aufnahme läuft — Text wird live übersetzt</span>
               ) : (
                 "Coach liest das im Briefing — kein Kalorien-Tracking, nur Kontext."
               )}

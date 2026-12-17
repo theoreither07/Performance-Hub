@@ -25,7 +25,7 @@ export function ProjectDialog({ open, onOpenChange, project }: Props) {
   const [contactName, setContactName] = React.useState("");
   const [contactEmail, setContactEmail] = React.useState("");
   const [contactPhone, setContactPhone] = React.useState("");
-  const [color, setColor] = React.useState("#8EC9AB");
+  const [color, setColor] = React.useState("#4f8f6f");
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => {
@@ -36,7 +36,7 @@ export function ProjectDialog({ open, onOpenChange, project }: Props) {
       setContactName(project?.contactName ?? "");
       setContactEmail(project?.contactEmail ?? "");
       setContactPhone(project?.contactPhone ?? "");
-      setColor(project?.color ?? "#8EC9AB");
+      setColor(project?.color ?? "#4f8f6f");
     }
   }, [open, project]);
 

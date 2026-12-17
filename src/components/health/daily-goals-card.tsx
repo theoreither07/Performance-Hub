@@ -69,13 +69,13 @@ export function DailyGoalsCard() {
         {d.caloriesActive !== null && (
           <div className="mt-4 flex items-center justify-between rounded-lg bg-orange-500/10 border border-orange-500/20 px-4 py-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-orange-400" />
+              <Flame className="h-4 w-4 text-orange-600" />
               <div>
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">Aktiv verbrannt</p>
                 <p className="text-[10px] text-muted-foreground">durch Bewegung & Training (ohne Grundumsatz)</p>
               </div>
             </div>
-            <p className="text-2xl font-bold text-orange-300 tabular-nums">{Math.round(d.caloriesActive)} <span className="text-sm font-normal text-muted-foreground">kcal</span></p>
+            <p className="text-2xl font-bold text-orange-700 tabular-nums">{Math.round(d.caloriesActive)} <span className="text-sm font-normal text-muted-foreground">kcal</span></p>
           </div>
         )}
       </CardContent>
@@ -105,7 +105,7 @@ function Goal({
   const done = pct >= 100;
   const remaining = Math.max(0, goal - v);
   const barColor = done ? "bg-emerald-400" : tone === "orange" ? "bg-orange-400" : "bg-primary";
-  const valueColor = done ? "text-emerald-300" : tone === "orange" ? "text-orange-300" : "text-foreground";
+  const valueColor = done ? "text-emerald-700" : tone === "orange" ? "text-orange-700" : "text-foreground";
 
   return (
     <div className="p-3 rounded-lg bg-muted/30 space-y-2">
@@ -114,7 +114,7 @@ function Goal({
           <Icon className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
         </div>
-        {done && <Zap className="h-3.5 w-3.5 text-emerald-400" />}
+        {done && <Zap className="h-3.5 w-3.5 text-emerald-600" />}
       </div>
       <div className="flex items-baseline gap-2">
         <p className={cn("text-2xl font-bold tabular-nums", valueColor)}>{format(v)}</p>

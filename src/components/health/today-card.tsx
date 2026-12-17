@@ -44,9 +44,9 @@ interface ScoreResponse {
 }
 
 const RECOVERY_COLOR: Record<Recovery, string> = {
-  green: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
-  yellow: "bg-amber-500/20 text-amber-400 border-amber-500/40",
-  red: "bg-red-500/20 text-red-400 border-red-500/40",
+  green: "bg-emerald-500/20 text-emerald-600 border-emerald-500/40",
+  yellow: "bg-amber-500/20 text-amber-600 border-amber-500/40",
+  red: "bg-red-500/20 text-red-600 border-red-500/40",
   unknown: "bg-muted text-muted-foreground border-border",
 };
 
@@ -65,17 +65,17 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 const LEVEL_COLOR: Record<Level, string> = {
-  recover: "bg-blue-500/20 text-blue-400 border-blue-500/40",
-  easy: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
-  moderate: "bg-amber-500/20 text-amber-400 border-amber-500/40",
-  hard: "bg-red-500/20 text-red-400 border-red-500/40",
+  recover: "bg-blue-500/20 text-blue-600 border-blue-500/40",
+  easy: "bg-emerald-500/20 text-emerald-600 border-emerald-500/40",
+  moderate: "bg-amber-500/20 text-amber-600 border-amber-500/40",
+  hard: "bg-red-500/20 text-red-600 border-red-500/40",
 };
 
 function scoreColor(s: number): string {
-  if (s >= 75) return "text-emerald-400";
-  if (s >= 55) return "text-amber-400";
-  if (s >= 35) return "text-orange-400";
-  return "text-red-400";
+  if (s >= 75) return "text-emerald-600";
+  if (s >= 55) return "text-amber-600";
+  if (s >= 35) return "text-orange-600";
+  return "text-red-600";
 }
 
 function scoreBg(s: number): string {
@@ -165,7 +165,7 @@ function ScoreInfoPanel({ value, components, recovery }: {
           HRV+RHR+Schlaf alleine — geht es deinem Koerper gut? Aktuell: {recovery}.
         </p>
         {components.subjective === null && (
-          <p className="text-amber-300/90">
+          <p className="text-amber-700/90">
             <span className="font-medium">Subjektiv leer</span>: noch kein Journal-Eintrag heute oder gestern.
             Trag im Tages-Journal unten Mood/Energy/Soreness ein — fliesst dann mit 10% in den Score.
           </p>
@@ -242,7 +242,7 @@ function WaitingForGarminCard({ date }: { date: string }) {
   return (
     <Card className="overflow-hidden border-amber-500/30">
       <CardContent className="p-5 space-y-2">
-        <p className="text-[10px] uppercase tracking-wider text-amber-300">Warte auf Garmin-Sync</p>
+        <p className="text-[10px] uppercase tracking-wider text-amber-700">Warte auf Garmin-Sync</p>
         <h2 className="text-lg font-bold">Day-Score noch nicht berechenbar</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           Fuer {format(new Date(date), "EEEE, d. MMM")} liegen noch keine Schlaf- oder HRV-Daten von
@@ -329,8 +329,8 @@ function TodayCardInner({ today }: { today: DayScore }) {
                 <Activity className="h-3.5 w-3.5" />
                 <span>ACWR 7/28d:</span>
                 <span className="font-medium text-foreground">{acwrText}</span>
-                {today.acwr !== null && today.acwr > 1.3 && <TrendingUp className="h-3.5 w-3.5 text-amber-400" />}
-                {today.acwr !== null && today.acwr < 0.8 && <TrendingDown className="h-3.5 w-3.5 text-blue-400" />}
+                {today.acwr !== null && today.acwr > 1.3 && <TrendingUp className="h-3.5 w-3.5 text-amber-600" />}
+                {today.acwr !== null && today.acwr < 0.8 && <TrendingDown className="h-3.5 w-3.5 text-blue-600" />}
               </div>
             </div>
           </div>

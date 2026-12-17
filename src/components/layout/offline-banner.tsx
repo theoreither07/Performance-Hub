@@ -61,7 +61,7 @@ export function OfflineBanner() {
 
   if (!offline) return null;
   return (
-    <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-200 px-4 py-2 text-sm flex items-center gap-2">
+    <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-800 px-4 py-2 text-sm flex items-center gap-2">
       <WifiOff className="h-4 w-4" />
       Offline-Modus aktiv. Aenderungen werden gespeichert und synchronisiert sobald du wieder online bist.
     </div>

@@ -13,7 +13,7 @@ export function celebrate(origin?: { x: number; y: number }) {
         ticks: 60,
         gravity: 0.9,
         scalar: 0.9,
-        colors: ["#8EC9AB", "#60A5FA", "#A78BFA", "#ffffff"],
+        colors: ["#4f8f6f", "#60A5FA", "#A78BFA", "#ffffff"],
         disableForReducedMotion: true,
       };
       confetti({
@@ -39,7 +39,7 @@ export function celebrateBig() {
           angle: 60,
           spread: 55,
           origin: { x: 0 },
-          colors: ["#8EC9AB", "#60A5FA", "#A78BFA"],
+          colors: ["#4f8f6f", "#60A5FA", "#A78BFA"],
           disableForReducedMotion: true,
         });
         confetti({
@@ -47,7 +47,7 @@ export function celebrateBig() {
           angle: 120,
           spread: 55,
           origin: { x: 1 },
-          colors: ["#8EC9AB", "#60A5FA", "#A78BFA"],
+          colors: ["#4f8f6f", "#60A5FA", "#A78BFA"],
           disableForReducedMotion: true,
         });
         if (Date.now() < end) requestAnimationFrame(tick);

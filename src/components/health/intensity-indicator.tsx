@@ -20,11 +20,11 @@ function levelLabel(n: number): string {
 }
 
 function levelColor(n: number): string {
-  if (n === 0) return "text-blue-300";
-  if (n <= 3) return "text-emerald-300";
-  if (n <= 6) return "text-amber-300";
-  if (n <= 8) return "text-orange-300";
-  return "text-red-300";
+  if (n === 0) return "text-blue-700";
+  if (n <= 3) return "text-emerald-700";
+  if (n <= 6) return "text-amber-700";
+  if (n <= 8) return "text-orange-700";
+  return "text-red-700";
 }
 
 function ringColor(n: number): string {

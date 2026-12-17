@@ -42,7 +42,7 @@ const P_COLOR = "#3ecf8e"; // Protein
 const C_COLOR = "#e0b93a"; // Carbs
 const F_COLOR = "#a78bfa"; // Fat
 const IN_COLOR = "#FDBA74"; // Kalorien rein
-const OUT_COLOR = "#8EC9AB"; // Kalorien raus
+const OUT_COLOR = "#4f8f6f"; // Kalorien raus
 const W_COLOR = "#4a90d9"; // Gewicht
 
 const fmtD = (d: string) => format(parseISO(d), "d.M.", { locale: de });
@@ -53,7 +53,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className={cn("font-data mt-1 text-xl font-semibold tabular-nums",
-        tone === "good" && "text-emerald-300", tone === "warn" && "text-amber-300")}>{value}</p>
+        tone === "good" && "text-emerald-700", tone === "warn" && "text-amber-700")}>{value}</p>
       {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
     </div>
   );
@@ -89,9 +89,9 @@ function MacroChart({ days, proteinTargetG }: { days: NDay[]; proteinTargetG: nu
       <div className="h-56"><Chart type="bar" data={data} options={options} /></div>
       {today && (
         <p className="text-[11px] text-muted-foreground">
-          Letzter Tag: <span className="text-emerald-300 font-medium">P {Math.round(today.protein ?? 0)} g</span> ·
-          <span className="text-amber-300 font-medium"> C {Math.round(today.carbs ?? 0)} g</span> ·
-          <span className="text-violet-300 font-medium"> F {Math.round(today.fat ?? 0)} g</span>
+          Letzter Tag: <span className="text-emerald-700 font-medium">P {Math.round(today.protein ?? 0)} g</span> ·
+          <span className="text-amber-700 font-medium"> C {Math.round(today.carbs ?? 0)} g</span> ·
+          <span className="text-violet-700 font-medium"> F {Math.round(today.fat ?? 0)} g</span>
           {proteinTargetG ? <> — Protein-Ziel ~{proteinTargetG} g {(today.protein ?? 0) >= proteinTargetG ? "✓" : `(${Math.round(proteinTargetG - (today.protein ?? 0))} g fehlen)`}</> : null}
         </p>
       )}
@@ -195,14 +195,14 @@ export default function NutritionPage() {
               : rec.direction === "less" ? "border-amber-500/40 bg-amber-500/5"
               : "border-border")}>
               <CardContent className="py-4 flex items-start gap-3">
-                {rec.direction === "more" ? <TrendingUp className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
-                  : rec.direction === "less" ? <TrendingDown className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
+                {rec.direction === "more" ? <TrendingUp className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5" />
+                  : rec.direction === "less" ? <TrendingDown className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
                   : <Minus className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />}
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">{rec.headline}
                     {rec.suggestedDeltaKcal !== 0 && (
                       <span className={cn("ml-2 text-xs rounded-full px-2 py-0.5 border",
-                        rec.suggestedDeltaKcal > 0 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200" : "bg-amber-500/15 border-amber-500/40 text-amber-200")}>
+                        rec.suggestedDeltaKcal > 0 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800" : "bg-amber-500/15 border-amber-500/40 text-amber-800")}>
                         {rec.suggestedDeltaKcal > 0 ? "+" : ""}{rec.suggestedDeltaKcal} kcal/Tag
                       </span>
                     )}
@@ -227,8 +227,8 @@ export default function NutritionPage() {
                 {f.avgTdee != null && (
                   <p className="text-[11px] text-muted-foreground">
                     Richtwerte auf Basis deines Umsatzes: <span className="text-foreground">Erhaltung ~{kcal(f.avgTdee)} kcal</span> ·
-                    Aufbau (~+0,25 kg/Wo) ~<span className="text-emerald-300">{kcal(f.avgTdee + 300)}</span> ·
-                    Defizit (~-0,5 kg/Wo) ~<span className="text-amber-300">{kcal(f.avgTdee - 550)}</span>.
+                    Aufbau (~+0,25 kg/Wo) ~<span className="text-emerald-700">{kcal(f.avgTdee + 300)}</span> ·
+                    Defizit (~-0,5 kg/Wo) ~<span className="text-amber-700">{kcal(f.avgTdee - 550)}</span>.
                     <br />Verbrauch = Garmin-Tagesumsatz (BMR + Aktivität). Genauer, je konstanter du Garmin trägst.
                   </p>
                 )}
@@ -280,14 +280,14 @@ export default function NutritionPage() {
                         <td className="px-4 py-2 whitespace-nowrap">{format(parseISO(w.weekStart), "d.M.", { locale: de })}–{format(parseISO(w.weekEnd), "d.M.", { locale: de })}<span className="text-[10px] text-muted-foreground ml-1">({w.daysLogged}d)</span></td>
                         <td className="px-4 py-2">{kcal(w.intakeAvg)}</td>
                         <td className="px-4 py-2">{kcal(w.outAvg)}</td>
-                        <td className={cn("px-4 py-2", w.balanceAvgPerDay == null ? "" : w.balanceAvgPerDay < 0 ? "text-emerald-300" : "text-amber-300")}>
+                        <td className={cn("px-4 py-2", w.balanceAvgPerDay == null ? "" : w.balanceAvgPerDay < 0 ? "text-emerald-700" : "text-amber-700")}>
                           {w.balanceAvgPerDay == null ? "—" : `${w.balanceAvgPerDay >= 0 ? "+" : ""}${kcal(w.balanceAvgPerDay)}`}
                         </td>
                         <td className="px-4 py-2 hidden sm:table-cell">{w.weightChange == null ? "—" : `${w.weightChange >= 0 ? "+" : ""}${w.weightChange} kg`}</td>
                         <td className="px-4 py-2">
                           {w.inDeficit == null ? <span className="text-muted-foreground text-xs">—</span>
-                            : w.inDeficit ? <span className="text-[11px] rounded-full px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-200">Defizit</span>
-                            : <span className="text-[11px] rounded-full px-2 py-0.5 bg-amber-500/15 border border-amber-500/40 text-amber-200">Überschuss</span>}
+                            : w.inDeficit ? <span className="text-[11px] rounded-full px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/40 text-emerald-800">Defizit</span>
+                            : <span className="text-[11px] rounded-full px-2 py-0.5 bg-amber-500/15 border border-amber-500/40 text-amber-800">Überschuss</span>}
                         </td>
                       </tr>
                     ))}

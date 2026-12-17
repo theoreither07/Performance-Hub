@@ -194,7 +194,7 @@ export default function CoachPage() {
       ) : (
         <Card className="border-amber-500/30">
           <CardContent className="p-4 flex items-start gap-3">
-            <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-sm font-medium">Noch kein Briefing für heute</p>
               <p className="text-xs text-muted-foreground">
@@ -220,7 +220,7 @@ export default function CoachPage() {
               <div key={e.id} className="flex items-start gap-2 text-xs py-1.5 border-t border-border/30 first:border-t-0">
                 <span className="tabular-nums text-muted-foreground w-20 shrink-0">{timeRange(e.start, e.end)}</span>
                 <span className="flex-1 truncate text-foreground/90">{e.title}</span>
-                <Badge variant="outline" className={cn("text-[9px]", e.accountKind === "BUSINESS" ? "bg-amber-500/10 text-amber-300 border-amber-500/40" : "bg-blue-500/10 text-blue-300 border-blue-500/40")}>
+                <Badge variant="outline" className={cn("text-[9px]", e.accountKind === "BUSINESS" ? "bg-amber-500/10 text-amber-700 border-amber-500/40" : "bg-blue-500/10 text-blue-700 border-blue-500/40")}>
                   {e.accountKind === "BUSINESS" ? "Biz" : "Priv"}
                 </Badge>
               </div>
@@ -247,10 +247,10 @@ export default function CoachPage() {
           ) : (
             topTodos.map((t) => (
               <div key={t.id} className="flex items-center gap-2 text-xs py-1.5 border-t border-border/30 first:border-t-0">
-                {t.priority && t.priority <= 2 && <span className="text-amber-300">●</span>}
+                {t.priority && t.priority <= 2 && <span className="text-amber-700">●</span>}
                 <span className="flex-1 truncate text-foreground/90">{t.title}</span>
                 {t.due && t.due.startsWith(todayKey) && (
-                  <Badge variant="outline" className="text-[9px] bg-red-500/10 text-red-300 border-red-500/40">Heute</Badge>
+                  <Badge variant="outline" className="text-[9px] bg-red-500/10 text-red-700 border-red-500/40">Heute</Badge>
                 )}
               </div>
             ))
@@ -278,7 +278,7 @@ export default function CoachPage() {
         <Card className="border-emerald-500/20">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <Sunrise className="h-4 w-4 text-emerald-300" /> Setup Morgen
+              <Sunrise className="h-4 w-4 text-emerald-700" /> Setup Morgen
             </CardTitle>
           </CardHeader>
           <CardContent>

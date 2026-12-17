@@ -149,9 +149,9 @@ function Stat({
 }) {
   const color =
     tone === "good"
-      ? "text-emerald-400"
+      ? "text-emerald-600"
       : tone === "bad"
-        ? "text-red-400"
+        ? "text-red-600"
         : tone === "primary"
           ? "text-primary"
           : "text-foreground";

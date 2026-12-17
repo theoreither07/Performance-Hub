@@ -65,13 +65,13 @@ export default function SettingsPage() {
       <PageHeader title="Einstellungen" subtitle="Verbinde Konten und konfiguriere Integrationen." />
 
       {error === "oauth_not_configured" && (
-        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-lg p-3 text-sm flex items-start gap-2">
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-800 rounded-lg p-3 text-sm flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>Google OAuth ist noch nicht konfiguriert. Anleitung weiter unten.</span>
         </div>
       )}
       {error && error !== "oauth_not_configured" && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-200 rounded-lg p-3 text-sm flex items-start gap-2">
+        <div className="bg-red-500/10 border border-red-500/30 text-red-800 rounded-lg p-3 text-sm flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <div>
             <p className="font-medium">Verbinden fehlgeschlagen.</p>
@@ -100,7 +100,7 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {data && !data.oauthConfigured && (
-            <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-lg p-3 text-sm flex items-start gap-2">
+            <div className="bg-amber-500/10 border border-amber-500/30 text-amber-800 rounded-lg p-3 text-sm flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
               <div>
                 <p className="font-medium">Google OAuth noch nicht konfiguriert.</p>

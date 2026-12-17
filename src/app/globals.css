@@ -10,28 +10,30 @@
      chart-theme.ts). Akzent: ruhiges Salbeigruen statt Neon-Lime —
      traegt „Erholung/Gesundheit“, nicht „Alarm“.
      ========================================================= */
+  /* Hell & ruhig (Redesign 2026-12): fast-weisse Seite, weisse Karten,
+     feine warme Linien, Salbeigruen als einzige Akzentfarbe. */
   :root {
-    --background: 60 14% 97%;
-    --foreground: 60 4% 5%;
-    --card: 60 17% 99%;
-    --card-foreground: 60 4% 5%;
-    --surface-2: 60 9% 95%;
-    --popover: 60 17% 99%;
-    --popover-foreground: 60 4% 5%;
-    --primary: 152 30% 34%;          /* Salbei, dunkel genug fuer helle Flaeche */
-    --primary-foreground: 60 17% 99%;
-    --secondary: 60 7% 93%;
-    --secondary-foreground: 60 4% 5%;
-    --muted: 60 7% 93%;
-    --muted-foreground: 50 4% 38%;
-    --accent: 60 7% 92%;
-    --accent-foreground: 60 4% 5%;
-    --destructive: 0 72% 45%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 55 6% 87%;
-    --input: 55 6% 87%;
-    --ring: 152 30% 34%;
-    --radius: 0.375rem;
+    --background: 60 11% 97%;        /* #f7f7f5 */
+    --foreground: 60 4% 10%;         /* #1a1a19 */
+    --card: 0 0% 100%;
+    --card-foreground: 60 4% 10%;
+    --surface-2: 60 9% 96%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 60 4% 10%;
+    --primary: 151 29% 44%;          /* #4f8f6f Salbei */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 60 8% 94%;
+    --secondary-foreground: 60 4% 10%;
+    --muted: 60 8% 94%;
+    --muted-foreground: 50 4% 42%;
+    --accent: 151 25% 94%;           /* zarter Salbei-Hauch fuer Hover/aktiv */
+    --accent-foreground: 151 35% 24%;
+    --destructive: 0 65% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 60 7% 90%;
+    --input: 60 7% 88%;
+    --ring: 151 29% 44%;
+    --radius: 0.625rem;
   }
 
   .dark {

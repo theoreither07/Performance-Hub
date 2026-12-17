@@ -66,10 +66,10 @@ function Scale({
               "h-7 flex-1 rounded text-[10px] font-medium border transition-all min-w-0",
               active
                 ? goodSide
-                  ? "bg-emerald-500/30 border-emerald-500/60 text-emerald-300"
+                  ? "bg-emerald-500/30 border-emerald-500/60 text-emerald-700"
                   : badSide
-                    ? "bg-red-500/30 border-red-500/60 text-red-300"
-                    : "bg-amber-500/30 border-amber-500/60 text-amber-300"
+                    ? "bg-red-500/30 border-red-500/60 text-red-700"
+                    : "bg-amber-500/30 border-amber-500/60 text-amber-700"
                 : "bg-muted/30 border-border/40 text-muted-foreground hover:bg-muted/60",
             )}
           >
@@ -229,9 +229,9 @@ export function JournalForm({ date, bare = false }: { date?: string; bare?: bool
     }
     const toneClass = (t: "good" | "bad" | "neutral") =>
       t === "good"
-        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+        ? "bg-emerald-500/15 text-emerald-700 border-emerald-500/30"
         : t === "bad"
-          ? "bg-red-500/15 text-red-300 border-red-500/30"
+          ? "bg-red-500/15 text-red-700 border-red-500/30"
           : "bg-muted/50 text-foreground border-border/40";
 
     const compactBody = (
@@ -267,11 +267,11 @@ export function JournalForm({ date, bare = false }: { date?: string; bare?: bool
   const saveStatusEl = (
     <span className={cn(
       "text-[10px] uppercase tracking-wider font-normal flex items-center gap-1",
-      saveStatus === "error" ? "text-red-400" : saveStatus === "saving" ? "text-amber-400" : "text-muted-foreground",
+      saveStatus === "error" ? "text-red-600" : saveStatus === "saving" ? "text-amber-600" : "text-muted-foreground",
     )}>
       {saveStatus === "saving" && "Speichere..."}
       {saveStatus === "saved" && savedAt && (
-        <><Check className="h-3 w-3 text-emerald-400" /> Gespeichert {format(savedAt, "HH:mm:ss")}</>
+        <><Check className="h-3 w-3 text-emerald-600" /> Gespeichert {format(savedAt, "HH:mm:ss")}</>
       )}
       {saveStatus === "error" && "Fehler — bitte nochmal"}
       {saveStatus === "idle" && "Auto-Save"}

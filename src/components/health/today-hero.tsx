@@ -47,10 +47,10 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 const LEVEL_BADGE: Record<Level, string> = {
-  recover: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  easy: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  moderate: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  hard: "bg-red-500/20 text-red-300 border-red-500/40",
+  recover: "bg-blue-500/20 text-blue-700 border-blue-500/40",
+  easy: "bg-emerald-500/20 text-emerald-700 border-emerald-500/40",
+  moderate: "bg-amber-500/20 text-amber-700 border-amber-500/40",
+  hard: "bg-red-500/20 text-red-700 border-red-500/40",
 };
 
 const SWIPE_THRESHOLD = 60; // px horizontal
@@ -246,7 +246,7 @@ export function TodayHero() {
                   {LEVEL_LABEL[level]}
                 </Badge>
                 {score.waitingForGarmin && (
-                  <Badge variant="outline" className="border-amber-500/40 text-amber-300">
+                  <Badge variant="outline" className="border-amber-500/40 text-amber-700">
                     Warte auf Sync
                   </Badge>
                 )}

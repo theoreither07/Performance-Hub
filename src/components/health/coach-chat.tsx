@@ -52,7 +52,7 @@ function Bubble({ msg }: { msg: ChatMessage }) {
         {msg.actions && msg.actions.length > 0 && (
           <div className="mt-2 pt-2 border-t border-border/30 space-y-1">
             {msg.actions.map((a, i) => (
-              <div key={i} className="flex items-center gap-1.5 text-[11px] text-emerald-300">
+              <div key={i} className="flex items-center gap-1.5 text-[11px] text-emerald-700">
                 <Check className="h-3 w-3 shrink-0" />
                 {a.label}
               </div>
@@ -163,7 +163,7 @@ export function CoachChat() {
                   <button
                     type="button"
                     onClick={() => { if (confirm("Chat-Verlauf loeschen?")) clear.mutate(); }}
-                    className="h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-400 hover:bg-muted/50"
+                    className="h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-red-600 hover:bg-muted/50"
                     aria-label="Verlauf loeschen"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -208,7 +208,7 @@ export function CoachChat() {
               {pendingUser && <Bubble msg={{ id: "p", role: "user", content: pendingUser, createdAt: "" }} />}
               {send.isPending && <TypingDots />}
               {send.error && (
-                <p className="text-xs text-red-400 text-center">{send.error instanceof Error ? send.error.message : String(send.error)}</p>
+                <p className="text-xs text-red-600 text-center">{send.error instanceof Error ? send.error.message : String(send.error)}</p>
               )}
             </div>
 

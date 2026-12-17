@@ -48,20 +48,20 @@ interface PeriodizationResponse {
 }
 
 const PHASE_COLOR: Record<string, string> = {
-  base: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  build: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  peak: "bg-red-500/20 text-red-300 border-red-500/40",
-  sharpen: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  taper: "bg-violet-500/20 text-violet-300 border-violet-500/40",
+  base: "bg-blue-500/20 text-blue-700 border-blue-500/40",
+  build: "bg-emerald-500/20 text-emerald-700 border-emerald-500/40",
+  peak: "bg-red-500/20 text-red-700 border-red-500/40",
+  sharpen: "bg-amber-500/20 text-amber-700 border-amber-500/40",
+  taper: "bg-violet-500/20 text-violet-700 border-violet-500/40",
   "race-week": "bg-primary/30 text-primary border-primary/60",
-  "post-race": "bg-sky-500/20 text-sky-300 border-sky-500/40",
+  "post-race": "bg-sky-500/20 text-sky-700 border-sky-500/40",
   "out-of-range": "bg-muted/40 text-muted-foreground border-muted/60",
 };
 
 const MESO_COLOR: Record<string, string> = {
-  build: "bg-emerald-500/15 text-emerald-300",
-  peak: "bg-red-500/15 text-red-300",
-  deload: "bg-blue-500/15 text-blue-300",
+  build: "bg-emerald-500/15 text-emerald-700",
+  peak: "bg-red-500/15 text-red-700",
+  deload: "bg-blue-500/15 text-blue-700",
 };
 
 export function PeriodizationCard() {

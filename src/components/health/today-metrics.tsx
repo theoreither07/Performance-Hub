@@ -123,7 +123,7 @@ export function TodayMetrics() {
                   {m.label}
                 </span>
                 {m.delta && (
-                  <span className={cn("text-[10px] font-medium", m.delta.better ? "text-emerald-400" : "text-red-400")}>
+                  <span className={cn("text-[10px] font-medium", m.delta.better ? "text-emerald-600" : "text-red-600")}>
                     {m.delta.value > 0 ? "+" : ""}
                     {m.delta.value.toFixed(m.label === "HRV" || m.label === "Resting HR" ? 0 : 1)}
                   </span>

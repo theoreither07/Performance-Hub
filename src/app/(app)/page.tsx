@@ -9,11 +9,18 @@ import { HealthWidget } from "@/components/widgets/health";
 import { MailWidget } from "@/components/widgets/mail";
 import { HabitsWidget } from "@/components/widgets/habits";
 import { NextStepsWidget } from "@/components/goals/next-steps";
+import { MorningCheckIn } from "@/components/widgets/morning-checkin";
+import { FhTodayWidget } from "@/components/fh/fh-views";
 
 export default function DashboardPage() {
   return (
     <div className="space-y-4 lg:space-y-6">
       <GreetingWidget />
+      <MorningCheckIn />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+        <NextStepsWidget />
+        <FhTodayWidget />
+      </div>
       <StatsWidget />
       <HealthWidget />
       <DailyAdviceWidget />
@@ -21,7 +28,6 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
         <div className="lg:col-span-2 space-y-4 lg:space-y-6">
           <TodayTodosWidget />
-          <NextStepsWidget />
           <HabitsWidget />
           <UpcomingWidget />
         </div>

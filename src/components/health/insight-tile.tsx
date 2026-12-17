@@ -18,10 +18,10 @@ const TONE_BG: Record<Tone, string> = {
 };
 
 const TONE_TEXT: Record<Tone, string> = {
-  good: "text-emerald-300",
+  good: "text-emerald-700",
   neutral: "text-foreground",
-  warn: "text-amber-300",
-  info: "text-blue-300",
+  warn: "text-amber-700",
+  info: "text-blue-700",
 };
 
 const TONE_STROKE: Record<Tone, string> = {

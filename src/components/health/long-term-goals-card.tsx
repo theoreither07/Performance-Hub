@@ -214,7 +214,7 @@ export function LongTermGoalsCard() {
                       <span>{format(parseISO(g.targetDate), "d. MMM yyyy", { locale: de })}</span>
                       <span className={cn(
                         "font-medium tabular-nums",
-                        days < 0 ? "text-muted-foreground" : weeks <= 2 ? "text-red-300" : weeks <= 8 ? "text-amber-300" : "text-emerald-300",
+                        days < 0 ? "text-muted-foreground" : weeks <= 2 ? "text-red-700" : weeks <= 8 ? "text-amber-700" : "text-emerald-700",
                       )}>
                         {days < 0 ? "vorbei" : `in ${weeks}w`}
                       </span>

@@ -91,7 +91,7 @@ export function SleepInsightsModal({ open, onClose }: { open: boolean; onClose: 
               <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                 7d: {avg7 ? `${Math.floor(avg7 / 60)}h ${Math.round(avg7 % 60)}m` : "—"}
                 {todayMins && avg28 && (
-                  todayMins > avg28 ? <TrendingUp className="h-2.5 w-2.5 text-emerald-300" /> : <TrendingDown className="h-2.5 w-2.5 text-amber-300" />
+                  todayMins > avg28 ? <TrendingUp className="h-2.5 w-2.5 text-emerald-700" /> : <TrendingDown className="h-2.5 w-2.5 text-amber-700" />
                 )}
               </p>
             </div>
@@ -101,7 +101,7 @@ export function SleepInsightsModal({ open, onClose }: { open: boolean; onClose: 
           <div className="space-y-2">
             {yesterdayAlk > 0 && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2 text-xs">
-                <AlertCircle className="h-3.5 w-3.5 text-amber-300 shrink-0 mt-0.5" />
+                <AlertCircle className="h-3.5 w-3.5 text-amber-700 shrink-0 mt-0.5" />
                 <p className="text-foreground/90">
                   <span className="font-bold">Gestern {yesterdayAlk} Drink{yesterdayAlk === 1 ? "" : "s"} im Journal.</span>{" "}
                   Erwarte ~−15-20 % Tiefschlaf & ~−10 % HRV.
@@ -110,7 +110,7 @@ export function SleepInsightsModal({ open, onClose }: { open: boolean; onClose: 
             )}
             {todayMins !== null && todayMins < avg28 - 30 && (
               <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 flex items-start gap-2 text-xs">
-                <AlertCircle className="h-3.5 w-3.5 text-red-300 shrink-0 mt-0.5" />
+                <AlertCircle className="h-3.5 w-3.5 text-red-700 shrink-0 mt-0.5" />
                 <p className="text-foreground/90">
                   <span className="font-bold">{Math.round((avg28 - todayMins) / 60 * 100) / 100}h unter Schnitt.</span>{" "}
                   Coach wird heute hartes Training um -1 reduzieren.

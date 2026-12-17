@@ -76,7 +76,7 @@ export function TopBar() {
             title="Alle Daten neu laden"
           >
             {justSynced ? (
-              <Check className="h-4 w-4 text-emerald-400" />
+              <Check className="h-4 w-4 text-emerald-600" />
             ) : (
               <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
             )}

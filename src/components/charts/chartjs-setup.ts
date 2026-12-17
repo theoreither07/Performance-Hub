@@ -41,10 +41,10 @@ export const PERF_COLORS = {
   ctl: "#3987e5",   // Fitness — Slot 1 blau
   atl: "#e66767",   // Ermuedung — Slot 6 rot
   tsb: "#c98500",   // Form — Slot 3 gelb
-  loadBar: "#3f3f3c", // Tages-Load: Kontext, de-emphasis Gray
+  loadBar: "#d6d5cf", // Tages-Load: Kontext, de-emphasis Gray
   /** Ordinale Zonen-Ramp Z1→Z5 (eine Huelle, hell→dunkel; --ordinal validiert). */
   zones: ["#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"],
-  surface: "#1a1a1a",
+  surface: "#ffffff",
 } as const;
 
 /** Gemeinsame Optionen: recessive Grid/Achsen, Crosshair-Tooltip, keine Punkt-Marker. */
@@ -59,11 +59,11 @@ export const PERF_BASE_OPTIONS = {
       labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 16 },
     },
     tooltip: {
-      backgroundColor: "#242423",
-      borderColor: "rgba(255,255,255,0.10)",
+      backgroundColor: "#ffffff",
+      borderColor: "#e4e3de",
       borderWidth: 1,
-      titleColor: "#ffffff",
-      bodyColor: "#c3c2b7",
+      titleColor: "#1a1a19",
+      bodyColor: "#55544f",
       padding: 10,
       boxPadding: 4,
       usePointStyle: true,

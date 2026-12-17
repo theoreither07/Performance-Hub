@@ -364,7 +364,7 @@ function HealthPageInner() {
                   </p>
                   <p>
                     Status:{" "}
-                    <span className={data.lastSync.success ? "text-emerald-300" : "text-red-300"}>
+                    <span className={data.lastSync.success ? "text-emerald-700" : "text-red-700"}>
                       {data.lastSync.success ? "OK" : data.lastSync.error ? "Fehler" : "Unbekannt"}
                     </span>
                   </p>

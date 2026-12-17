@@ -63,9 +63,9 @@ export default function ProjectsPage() {
                   <div className="flex items-start justify-between">
                     <div
                       className="h-10 w-10 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: (p.color ?? "#8EC9AB") + "20" }}
+                      style={{ backgroundColor: (p.color ?? "#4f8f6f") + "20" }}
                     >
-                      <FolderKanban className="h-5 w-5" style={{ color: p.color ?? "#8EC9AB" }} />
+                      <FolderKanban className="h-5 w-5" style={{ color: p.color ?? "#4f8f6f" }} />
                     </div>
                     <Badge variant={AREA_BADGE_VARIANT[p.area]}>{p.area.toLowerCase()}</Badge>
                   </div>

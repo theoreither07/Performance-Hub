@@ -19,7 +19,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <Card className="border-amber-500/40">
         <CardContent className="p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-6 w-6 text-amber-300 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-6 w-6 text-amber-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h2 className="font-bold text-base">Ups — diese Seite ist abgestürzt</h2>
               <p className="text-sm text-muted-foreground">

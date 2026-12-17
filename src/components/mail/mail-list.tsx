@@ -83,7 +83,7 @@ export function MailList({ account, query }: { account?: "PRIVATE" | "BUSINESS";
         >
           <div className="flex items-start gap-3">
             <div className="flex flex-col gap-1 items-center pt-0.5">
-              {m.starred && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+              {m.starred && <Star className="h-3 w-3 fill-amber-400 text-amber-600" />}
               {m.important && <AlertCircle className="h-3 w-3 text-destructive" />}
               {!m.starred && !m.important && m.unread && (
                 <span className="h-1.5 w-1.5 rounded-full bg-primary mt-1" />

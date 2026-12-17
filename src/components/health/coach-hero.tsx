@@ -111,17 +111,17 @@ const LEVEL_RING: Record<Level, string> = {
 };
 
 const LEVEL_BADGE: Record<Level, string> = {
-  recover: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  easy: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  moderate: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  hard: "bg-red-500/20 text-red-300 border-red-500/40",
+  recover: "bg-blue-500/20 text-blue-700 border-blue-500/40",
+  easy: "bg-emerald-500/20 text-emerald-700 border-emerald-500/40",
+  moderate: "bg-amber-500/20 text-amber-700 border-amber-500/40",
+  hard: "bg-red-500/20 text-red-700 border-red-500/40",
 };
 
 function scoreColor(s: number): string {
-  if (s >= 80) return "text-emerald-400";
-  if (s >= 60) return "text-amber-400";
-  if (s >= 40) return "text-orange-400";
-  return "text-red-400";
+  if (s >= 80) return "text-emerald-600";
+  if (s >= 60) return "text-amber-600";
+  if (s >= 40) return "text-orange-600";
+  return "text-red-600";
 }
 
 function scoreRing(s: number): string {
@@ -200,9 +200,9 @@ function Metric({
   sparkline?: (number | null)[];
 }) {
   const toneCls =
-    tone === "good" ? "text-emerald-300"
-    : tone === "warn" ? "text-amber-300"
-    : tone === "bad" ? "text-red-300"
+    tone === "good" ? "text-emerald-700"
+    : tone === "warn" ? "text-amber-700"
+    : tone === "bad" ? "text-red-700"
     : "text-foreground";
   return (
     <div className="rounded-lg bg-muted/30 px-3 py-2 space-y-0.5 min-w-0">
@@ -286,7 +286,7 @@ function ProgressRow({
       <div className="flex items-center gap-1.5 text-[11px]">
         <Icon className="h-3 w-3 text-muted-foreground shrink-0" />
         <span className="text-muted-foreground">{label}</span>
-        <span className={cn("font-bold tabular-nums", isDone ? "text-emerald-300" : "text-foreground")}>
+        <span className={cn("font-bold tabular-nums", isDone ? "text-emerald-700" : "text-foreground")}>
           {done}/{target}
           {unit ? <span className="text-muted-foreground font-normal">{unit}</span> : null}
         </span>
@@ -402,7 +402,7 @@ export function CoachHero() {
     return (
       <Card className="border-amber-500/30">
         <CardContent className="p-5 space-y-2">
-          <p className="text-[10px] uppercase tracking-wider text-amber-300">Warte auf Garmin-Sync</p>
+          <p className="text-[10px] uppercase tracking-wider text-amber-700">Warte auf Garmin-Sync</p>
           <h2 className="text-lg font-bold">Bereitschaft noch nicht berechenbar</h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
             Schlaf- und HRV-Daten fuer heute fehlen noch. Bereitschaft erscheint sobald Garmin gesynct hat.
@@ -540,7 +540,7 @@ export function CoachHero() {
         {/* Setup MORGEN — prominent wenn evening (sonst in klappbar) */}
         {isEvening && reco?.tomorrowSetup && (
           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-1">
-            <p className="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold flex items-center gap-1.5">
+            <p className="text-[10px] uppercase tracking-wider text-emerald-700 font-semibold flex items-center gap-1.5">
               <Sunrise className="h-3 w-3" /> Setup Morgen
             </p>
             <Markdown text={reco.tomorrowSetup.slice(0, 1500)} />
@@ -641,7 +641,7 @@ export function CoachHero() {
               </div>
             )}
             {reco?.errorMessage && (
-              <div className="border-t border-border/30 pt-3 text-xs text-amber-300 flex items-start gap-1.5">
+              <div className="border-t border-border/30 pt-3 text-xs text-amber-700 flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" /> {reco.errorMessage}
               </div>
             )}

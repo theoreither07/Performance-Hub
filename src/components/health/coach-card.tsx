@@ -80,12 +80,12 @@ interface Coach {
 }
 
 const STATUS_COLOR: Record<Status, string> = {
-  ready: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-  building: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-  fatigued: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  overreached: "bg-orange-500/20 text-orange-300 border-orange-500/40",
-  burnout: "bg-red-500/20 text-red-300 border-red-500/40",
-  undertrained: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+  ready: "bg-emerald-500/20 text-emerald-700 border-emerald-500/40",
+  building: "bg-blue-500/20 text-blue-700 border-blue-500/40",
+  fatigued: "bg-amber-500/20 text-amber-700 border-amber-500/40",
+  overreached: "bg-orange-500/20 text-orange-700 border-orange-500/40",
+  burnout: "bg-red-500/20 text-red-700 border-red-500/40",
+  undertrained: "bg-purple-500/20 text-purple-700 border-purple-500/40",
 };
 
 const STATUS_LABEL: Record<Status, string> = {
@@ -115,16 +115,16 @@ const WEEK_LABEL: Record<WeekStrategyType, string> = {
 };
 
 const WEEK_COLOR: Record<WeekStrategyType, string> = {
-  build: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  maintain: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  deload: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  recovery: "bg-red-500/15 text-red-300 border-red-500/30",
-  "ramp-up": "bg-blue-500/15 text-blue-300 border-blue-500/30",
+  build: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+  maintain: "bg-amber-500/15 text-amber-700 border-amber-500/30",
+  deload: "bg-orange-500/15 text-orange-700 border-orange-500/30",
+  recovery: "bg-red-500/15 text-red-700 border-red-500/30",
+  "ramp-up": "bg-blue-500/15 text-blue-700 border-blue-500/30",
 };
 
 function TrendIcon({ trend }: { trend: Trend }) {
-  if (trend === "up") return <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />;
-  if (trend === "down") return <TrendingDown className="h-3.5 w-3.5 text-red-400" />;
+  if (trend === "up") return <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />;
+  if (trend === "down") return <TrendingDown className="h-3.5 w-3.5 text-red-600" />;
   if (trend === "stable") return <Minus className="h-3.5 w-3.5 text-muted-foreground" />;
   return null;
 }
@@ -186,7 +186,7 @@ export function CoachCard() {
                   ·{" "}
                   <span
                     className={
-                      c.weekStrategy.volumeAdjustmentPct > 0 ? "text-emerald-400" : "text-orange-400"
+                      c.weekStrategy.volumeAdjustmentPct > 0 ? "text-emerald-600" : "text-orange-600"
                     }
                   >
                     {c.weekStrategy.volumeAdjustmentPct > 0 ? "+" : ""}
@@ -210,7 +210,7 @@ export function CoachCard() {
         {c.flags.length > 0 && (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
               Fatigue-Signale ({c.flags.length})
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -220,10 +220,10 @@ export function CoachCard() {
                   className={cn(
                     "px-2 py-0.5 rounded text-[10px] font-medium border",
                     f.severity >= 3
-                      ? "bg-red-500/15 text-red-300 border-red-500/30"
+                      ? "bg-red-500/15 text-red-700 border-red-500/30"
                       : f.severity === 2
-                        ? "bg-orange-500/15 text-orange-300 border-orange-500/30"
-                        : "bg-amber-500/10 text-amber-300 border-amber-500/30",
+                        ? "bg-orange-500/15 text-orange-700 border-orange-500/30"
+                        : "bg-amber-500/10 text-amber-700 border-amber-500/30",
                   )}
                   title={`Severity ${f.severity}/3`}
                 >
@@ -328,9 +328,9 @@ export function CoachCard() {
                         className={cn(
                           "tabular-nums text-[11px]",
                           c.signals.vo2maxDelta30d > 0.3
-                            ? "text-emerald-400"
+                            ? "text-emerald-600"
                             : c.signals.vo2maxDelta30d < -0.3
-                              ? "text-red-400"
+                              ? "text-red-600"
                               : "text-muted-foreground",
                         )}
                       >
@@ -355,9 +355,9 @@ export function CoachCard() {
                     className={cn(
                       "tabular-nums",
                       c.signals.z2HrTrend14d < -0.2
-                        ? "text-emerald-400"
+                        ? "text-emerald-600"
                         : c.signals.z2HrTrend14d > 0.2
-                          ? "text-red-400"
+                          ? "text-red-600"
                           : "text-muted-foreground",
                     )}
                   >
@@ -443,7 +443,7 @@ function SignalTile({
 }) {
   const t = tone ? tone(value, sub) : "neutral";
   const valueClass =
-    t === "good" ? "text-emerald-300" : t === "bad" ? "text-red-300" : "text-foreground";
+    t === "good" ? "text-emerald-700" : t === "bad" ? "text-red-700" : "text-foreground";
   return (
     <div className="p-2.5 rounded-md bg-muted/30">
       <div className="flex items-center justify-between mb-0.5">

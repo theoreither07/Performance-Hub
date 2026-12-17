@@ -36,8 +36,8 @@ interface VitalityResponse {
 }
 
 const TONE_COLOR: Record<VitalityFactor["tone"], string> = {
-  positive: "text-emerald-300",
-  negative: "text-red-300",
+  positive: "text-emerald-700",
+  negative: "text-red-700",
   neutral: "text-muted-foreground",
 };
 
@@ -108,7 +108,7 @@ export function VitalityCard() {
             <p className="text-base font-semibold leading-snug">{v.headline}</p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span>Start heute Morgen: <span className="tabular-nums text-foreground">{v.startScore}</span></span>
-              <span className={cn("font-bold tabular-nums flex items-center gap-0.5", delta < -5 ? "text-red-300" : delta > 5 ? "text-emerald-300" : "text-muted-foreground")}>
+              <span className={cn("font-bold tabular-nums flex items-center gap-0.5", delta < -5 ? "text-red-700" : delta > 5 ? "text-emerald-700" : "text-muted-foreground")}>
                 {delta > 0 ? <TrendingUp className="h-3 w-3" /> : delta < 0 ? <TrendingDown className="h-3 w-3" /> : null}
                 {delta > 0 ? "+" : ""}{delta}
               </span>

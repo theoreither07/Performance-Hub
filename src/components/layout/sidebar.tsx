@@ -21,6 +21,7 @@ import {
   Dumbbell,
   Utensils,
   Target,
+  GraduationCap,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -66,6 +67,7 @@ interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, mobileNav: true },
   { href: "/goals", label: "Ziele", icon: Target, mobileNav: true },
+  { href: "/fh", label: "FH", icon: GraduationCap },
   { href: "/todos", label: "ToDos", icon: CheckSquare, mobileNav: true },
   { href: "/projects", label: "Projekte", icon: FolderKanban, mobileNav: true },
   { href: "/calendar", label: "Kalender", icon: Calendar, mobileNav: true },

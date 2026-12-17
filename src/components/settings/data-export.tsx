@@ -78,7 +78,7 @@ export function DataExport() {
             ))}
           </div>
         </div>
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="text-xs text-red-600">{error}</p>}
         <Button type="button" size="sm" onClick={startExport} disabled={busy}>
           <Download className="h-3.5 w-3.5 mr-1" />
           {busy ? "Erstelle..." : `Export starten (${days} Tage)`}

@@ -11,7 +11,7 @@ export type TaskStatus = "TODO" | "IN_PROGRESS" | "WAITING" | "DONE" | "CANCELLE
 export const LIFE_AREAS: { value: LifeArea; label: string; color: string }[] = [
   { value: "PRIVATE", label: "Privat", color: "#60A5FA" },
   { value: "FH", label: "FH", color: "#A78BFA" },
-  { value: "BUSINESS", label: "Business", color: "#8EC9AB" },
+  { value: "BUSINESS", label: "Business", color: "#4f8f6f" },
 ];
 
 export const PRIORITIES: { value: Priority; label: string }[] = [

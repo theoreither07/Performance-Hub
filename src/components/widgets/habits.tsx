@@ -60,7 +60,7 @@ export function HabitsWidget() {
       </CardHeader>
       <CardContent className="space-y-1">
         {habits.map((h) => {
-          const color = h.color ?? "#8EC9AB";
+          const color = h.color ?? "#4f8f6f";
           return (
             <div key={h.id} className="flex items-center gap-3 py-1.5">
               <TodoCheckbox
@@ -80,7 +80,7 @@ export function HabitsWidget() {
               </Link>
               {h.streak > 0 && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Flame className="h-3 w-3 text-orange-400" />
+                  <Flame className="h-3 w-3 text-orange-600" />
                   {h.streak}
                 </span>
               )}

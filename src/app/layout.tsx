@@ -24,11 +24,11 @@ export const metadata: Metadata = {
   title: APP_NAME,
   description: "Persoenliches Dashboard fuer ToDos, Health, Kalender und mehr.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Dashboard" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Dashboard" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0D0D0C",
+  themeColor: "#f7f7f5",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -37,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className={`dark ${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="de" className={`${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />

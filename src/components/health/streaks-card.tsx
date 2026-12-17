@@ -72,7 +72,7 @@ function StreakRow({ streak }: { streak: StreakSummary }) {
         <div className="flex items-center gap-2 shrink-0">
           <span className={cn(
             "tabular-nums font-bold flex items-center gap-0.5",
-            hot ? "text-amber-300" : streak.current > 0 ? "text-emerald-300" : "text-muted-foreground",
+            hot ? "text-amber-700" : streak.current > 0 ? "text-emerald-700" : "text-muted-foreground",
           )}>
             {hot && <Flame className="h-3 w-3" />}
             {streak.current}d

@@ -145,7 +145,7 @@ export function CalendarEventEditDialog({ ev, onClose }: { ev: CalendarEvent | n
                 </select>
               </div>
             </div>
-            {err && <p className="text-xs text-red-400">{err}</p>}
+            {err && <p className="text-xs text-red-600">{err}</p>}
             <div className="flex items-center justify-between gap-2 pt-2">
               {confirmDel ? (
                 <div className="flex items-center gap-2">

@@ -243,7 +243,7 @@ function WorkoutFeedback({ workout: w }: { workout: Workout }) {
           {savedAt ? `Gespeichert ${format(savedAt, "HH:mm:ss")}` : "Aenderungen werden automatisch gespeichert"}
         </span>
         {save.isPending && <span>Speichere...</span>}
-        {savedAt && !save.isPending && <Check className="h-3 w-3 text-emerald-400" />}
+        {savedAt && !save.isPending && <Check className="h-3 w-3 text-emerald-600" />}
       </div>
     </div>
   );
@@ -284,13 +284,13 @@ function Scale({
                 active
                   ? isExtreme
                     ? good
-                      ? "bg-emerald-500/30 border-emerald-500/60 text-emerald-300"
-                      : "bg-red-500/30 border-red-500/60 text-red-300"
+                      ? "bg-emerald-500/30 border-emerald-500/60 text-emerald-700"
+                      : "bg-red-500/30 border-red-500/60 text-red-700"
                     : isLow
                       ? good
-                        ? "bg-red-500/30 border-red-500/60 text-red-300"
-                        : "bg-emerald-500/30 border-emerald-500/60 text-emerald-300"
-                      : "bg-amber-500/30 border-amber-500/60 text-amber-300"
+                        ? "bg-red-500/30 border-red-500/60 text-red-700"
+                        : "bg-emerald-500/30 border-emerald-500/60 text-emerald-700"
+                      : "bg-amber-500/30 border-amber-500/60 text-amber-700"
                   : "bg-muted/30 border-border/40 text-muted-foreground hover:bg-muted/60",
               )}
             >

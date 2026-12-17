@@ -13,9 +13,9 @@
  * Re-run that command if CHART_SURFACE below ever changes.
  */
 
-export const CHART_SURFACE = "#1a1a1a";
-export const CHART_GRIDLINE = "#2c2c2a";
-export const CHART_AXIS = "#898781";
+export const CHART_SURFACE = "#ffffff";
+export const CHART_GRIDLINE = "#ecebe7";
+export const CHART_AXIS = "#7a7973";
 
 export const CATEGORICAL_PALETTE = [
   "#3987e5", // 1 blue   — priv-anchor
@@ -29,7 +29,7 @@ export const CATEGORICAL_PALETTE = [
 ] as const;
 
 /** Brand-Akzent (Salbei), reserved for single-series emphasis (e.g. "the one line that's you"). */
-export const PRIMARY_SERIES_COLOR = "#8EC9AB";
+export const PRIMARY_SERIES_COLOR = "#4f8f6f";
 
 export const STATUS_COLOR = {
   good: "#0ca30c",

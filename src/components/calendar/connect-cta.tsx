@@ -71,7 +71,7 @@ export function CalendarConnectCTA({ compact = false }: { compact?: boolean }) {
             ))}
           </div>
           {!data.oauthConfigured && (
-            <p className="text-xs text-amber-400">
+            <p className="text-xs text-amber-600">
               Google OAuth ist noch nicht konfiguriert. Geh erst auf{" "}
               <a href="/settings" className="underline">Einstellungen</a>.
             </p>

@@ -459,7 +459,7 @@ export default function WochenplanPage() {
               <span className="block sm:inline"> · Letzter Vorschlag {format(parseISO(meta.generatedAt), "d. MMM HH:mm", { locale: de })} ({meta.provider})</span>
             )}
             {isApplied && (
-              <span className="ml-1 inline-flex items-center gap-1 text-emerald-300 text-[10px] uppercase tracking-wider font-medium">
+              <span className="ml-1 inline-flex items-center gap-1 text-emerald-700 text-[10px] uppercase tracking-wider font-medium">
                 <CalendarCheck className="h-3 w-3" /> In Kalender
               </span>
             )}
@@ -515,10 +515,10 @@ export default function WochenplanPage() {
                 : firstType === "cardio" ? Footprints
                 : firstType === "mobility" ? Sparkles
                 : null;
-              const typeColor = firstType === "strength" ? "text-amber-300"
-                : firstType === "cardio" ? "text-sky-300"
-                : firstType === "long_cardio" ? "text-violet-300"
-                : firstType === "mobility" ? "text-emerald-300"
+              const typeColor = firstType === "strength" ? "text-amber-700"
+                : firstType === "cardio" ? "text-sky-700"
+                : firstType === "long_cardio" ? "text-violet-700"
+                : firstType === "mobility" ? "text-emerald-700"
                 : "text-muted-foreground/60";
               return (
                 <button
@@ -598,8 +598,8 @@ export default function WochenplanPage() {
                 <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Rueckfragen vom Coach</p>
                 <ul className="space-y-1.5">
                   {plan.openQuestions.map((q, i) => (
-                    <li key={i} className="text-amber-300 text-sm flex items-start gap-2">
-                      <span className="text-amber-400/60 mt-0.5">›</span>
+                    <li key={i} className="text-amber-700 text-sm flex items-start gap-2">
+                      <span className="text-amber-600/60 mt-0.5">›</span>
                       <span>{q}</span>
                     </li>
                   ))}
@@ -688,7 +688,7 @@ export default function WochenplanPage() {
               </div>
 
               {(sendMsg.isError || refine.isError) && (
-                <p className="text-xs text-red-400">
+                <p className="text-xs text-red-600">
                   {((sendMsg.error ?? refine.error) as Error)?.message}
                 </p>
               )}
@@ -834,8 +834,8 @@ export default function WochenplanPage() {
                             className={cn(
                               "rounded px-1.5 py-0.5 text-[10px] truncate",
                               e.accountKind === "BUSINESS"
-                                ? "bg-blue-500/15 text-blue-200 border border-blue-500/30"
-                                : "bg-violet-500/15 text-violet-200 border border-violet-500/30"
+                                ? "bg-blue-500/15 text-blue-800 border border-blue-500/30"
+                                : "bg-violet-500/15 text-violet-800 border border-violet-500/30"
                             )}
                             title={e.title}
                           >
@@ -905,14 +905,14 @@ export default function WochenplanPage() {
       {applyResult && (
         <Card className="order-5 border-emerald-500/40 bg-emerald-500/5">
           <CardContent className="py-3 text-sm space-y-1">
-            <p className="font-medium flex items-center gap-2 text-emerald-300">
+            <p className="font-medium flex items-center gap-2 text-emerald-700">
               <CalendarCheck className="h-4 w-4" />
               In Kalender uebertragen: {applyResult.created} neue Trainings angelegt
               {applyResult.deletedCoach > 0 && `, ${applyResult.deletedCoach} alte Coach-Events ersetzt`}
               {applyResult.deletedUserTrainings > 0 && `, ${applyResult.deletedUserTrainings} eigene Trainings-Termine entfernt`}.
             </p>
             {applyResult.warnings.length > 0 && (
-              <ul className="text-xs text-amber-300 list-disc list-inside">
+              <ul className="text-xs text-amber-700 list-disc list-inside">
                 {applyResult.warnings.slice(0, 5).map((w, i) => <li key={i}>{w}</li>)}
               </ul>
             )}
@@ -1600,7 +1600,7 @@ function ProposedSlot({
               </div>
             )}
             {session.conflicts.length > 0 && (
-              <div className="flex items-start gap-1.5 text-amber-300">
+              <div className="flex items-start gap-1.5 text-amber-700">
                 <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
                 <span className="text-xs">Knapp mit: {session.conflicts.join(", ")}</span>
               </div>
@@ -1652,7 +1652,7 @@ function DaySummary({ day }: { day: ProposedDay }) {
             )}
             <p className="text-xs text-muted-foreground italic ml-5 leading-relaxed">{s.reasoning}</p>
             {s.conflicts.length > 0 && (
-              <p className="text-xs text-amber-300 ml-5 flex items-center gap-1">
+              <p className="text-xs text-amber-700 ml-5 flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> Knapp mit: {s.conflicts.join(", ")}
               </p>
             )}

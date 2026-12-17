@@ -27,7 +27,7 @@ interface NutritionDay {
 interface NutritionResponse { days: NutritionDay[] }
 
 const IN_COLOR = "#FDBA74"; // amber-300 — Kalorien rein
-const OUT_COLOR = "#8EC9AB"; // primary — Kalorien raus
+const OUT_COLOR = "#4f8f6f"; // primary — Kalorien raus
 
 export function CalorieBalanceCard() {
   const q = useQuery<NutritionResponse>({
@@ -70,7 +70,7 @@ export function CalorieBalanceCard() {
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Bilanz</p>
                 <p className={cn(
                   "text-base font-bold tabular-nums",
-                  (latest.balance ?? 0) < -100 ? "text-emerald-300" : (latest.balance ?? 0) > 100 ? "text-amber-300" : "text-muted-foreground",
+                  (latest.balance ?? 0) < -100 ? "text-emerald-700" : (latest.balance ?? 0) > 100 ? "text-amber-700" : "text-muted-foreground",
                 )}>
                   {(latest.balance ?? 0) >= 0 ? "+" : ""}{Math.round(latest.balance ?? 0)}
                 </p>

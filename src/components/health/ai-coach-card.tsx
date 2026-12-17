@@ -198,9 +198,9 @@ export function AiCoachCard() {
       icon={<Sparkles className="h-4 w-4 text-primary shrink-0" />}
       title={<span className="flex items-center gap-2">KI-Coach{reco?.phase && (
         <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-normal inline-flex items-center gap-1">
-          {reco.phase === "morning" && <><Sunrise className="h-3 w-3 text-amber-400" /> Morgen</>}
+          {reco.phase === "morning" && <><Sunrise className="h-3 w-3 text-amber-600" /> Morgen</>}
           {reco.phase === "midday" && <><Activity className="h-3 w-3 text-primary" /> Mittag</>}
-          {reco.phase === "evening" && <><Moon className="h-3 w-3 text-blue-300" /> Abend</>}
+          {reco.phase === "evening" && <><Moon className="h-3 w-3 text-blue-700" /> Abend</>}
         </span>
       )}</span>}
       subtitle={subtitle}
@@ -210,9 +210,9 @@ export function AiCoachCard() {
       <div className="space-y-5">
         {gen.error && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
             <div>
-              <p className="text-red-300 font-medium">Fehler beim KI-Aufruf</p>
+              <p className="text-red-700 font-medium">Fehler beim KI-Aufruf</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {gen.error instanceof Error ? gen.error.message : String(gen.error)}
               </p>
@@ -221,9 +221,9 @@ export function AiCoachCard() {
         )}
         {reco?.errorMessage && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+            <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
             <div>
-              <p className="text-red-300 font-medium">Letzter Lauf fehlgeschlagen</p>
+              <p className="text-red-700 font-medium">Letzter Lauf fehlgeschlagen</p>
               <p className="text-xs text-muted-foreground mt-0.5">{reco.errorMessage}</p>
             </div>
           </div>
@@ -232,7 +232,7 @@ export function AiCoachCard() {
         {reco?.statusFocus && (
           <section>
             <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2 flex items-center gap-1.5">
-              <Sun className="h-3.5 w-3.5 text-amber-400" /> Status & Fokus
+              <Sun className="h-3.5 w-3.5 text-amber-600" /> Status & Fokus
             </h3>
             <Markdown text={reco.statusFocus} />
           </section>
@@ -249,7 +249,7 @@ export function AiCoachCard() {
 
         {reco?.eveningPrep && (
           <section>
-            <h3 className="text-xs uppercase tracking-wider text-blue-300 font-medium mb-2 flex items-center gap-1.5">
+            <h3 className="text-xs uppercase tracking-wider text-blue-700 font-medium mb-2 flex items-center gap-1.5">
               <CloudSun className="h-3.5 w-3.5" /> Heute Abend
             </h3>
             <Markdown text={reco.eveningPrep} />
@@ -258,7 +258,7 @@ export function AiCoachCard() {
 
         {reco?.tomorrowSetup && (
           <section>
-            <h3 className="text-xs uppercase tracking-wider text-emerald-400 font-medium mb-2 flex items-center gap-1.5">
+            <h3 className="text-xs uppercase tracking-wider text-emerald-600 font-medium mb-2 flex items-center gap-1.5">
               <Sunrise className="h-3.5 w-3.5" /> Setup morgen
             </h3>
             <Markdown text={reco.tomorrowSetup} />

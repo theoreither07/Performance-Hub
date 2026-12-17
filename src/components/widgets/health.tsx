@@ -46,17 +46,17 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 const LEVEL_COLOR: Record<Level, string> = {
-  recover: "text-blue-300",
-  easy: "text-emerald-300",
-  moderate: "text-amber-300",
-  hard: "text-red-300",
+  recover: "text-blue-700",
+  easy: "text-emerald-700",
+  moderate: "text-amber-700",
+  hard: "text-red-700",
 };
 
 function scoreColor(s: number): string {
-  if (s >= 75) return "text-emerald-400";
-  if (s >= 55) return "text-amber-400";
-  if (s >= 35) return "text-orange-400";
-  return "text-red-400";
+  if (s >= 75) return "text-emerald-600";
+  if (s >= 55) return "text-amber-600";
+  if (s >= 35) return "text-orange-600";
+  return "text-red-600";
 }
 
 function scoreRingColor(s: number): string {
@@ -125,7 +125,7 @@ function ProgressBar({
           {label}
         </span>
         <span className="tabular-nums whitespace-nowrap">
-          <span className={cn("font-semibold", done && "text-emerald-300")}>{value !== null ? format(v) : "—"}</span>
+          <span className={cn("font-semibold", done && "text-emerald-700")}>{value !== null ? format(v) : "—"}</span>
           {goal !== null && <span className="text-muted-foreground"> / {format(g)}</span>}
         </span>
       </div>
@@ -161,7 +161,7 @@ function CaloriesBar({
           Kalorien
         </span>
         <span className="tabular-nums whitespace-nowrap">
-          <span className={cn("font-semibold", done && "text-emerald-300")}>{Math.round(t)}</span>
+          <span className={cn("font-semibold", done && "text-emerald-700")}>{Math.round(t)}</span>
           <span className="text-muted-foreground"> / {Math.round(goal)}</span>
         </span>
       </div>
@@ -180,7 +180,7 @@ function CaloriesBar({
         )}
       </div>
       {active !== null && (
-        <p className="text-[10px] tabular-nums text-orange-300/80">
+        <p className="text-[10px] tabular-nums text-orange-700/80">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-orange-400 mr-1 align-middle" />
           {Math.round(a)} aktiv verbrannt
         </p>
@@ -249,7 +249,7 @@ export function HealthWidget() {
                 {today.workoutsToday > 0 && (
                   <>
                     <span className="text-muted-foreground">·</span>
-                    <span className="flex items-center gap-1 text-emerald-300">
+                    <span className="flex items-center gap-1 text-emerald-700">
                       <Dumbbell className="h-3 w-3" />
                       {today.workoutsToday}x {today.workoutMinutesToday}min
                     </span>

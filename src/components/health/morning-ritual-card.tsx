@@ -172,7 +172,7 @@ export function MorningRitualCard() {
           {items.map((it) => (
             <li key={it.key} className="flex items-center gap-2 text-sm">
               {it.done ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
               ) : (
                 <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
               )}
@@ -215,7 +215,7 @@ export function MorningRitualCard() {
         </ul>
 
         {allDone && (
-          <p className="text-xs text-emerald-300 italic flex items-center gap-1.5">
+          <p className="text-xs text-emerald-700 italic flex items-center gap-1.5">
             <Check className="h-3 w-3" /> Alles bereit. Guter Start.
           </p>
         )}

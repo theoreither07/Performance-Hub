@@ -17,6 +17,8 @@ import {
   Footprints,
   Languages,
   Users,
+  CalendarCheck,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import type { GoalNode } from "@/lib/goals/progress";
@@ -40,6 +42,8 @@ export const GOAL_ICONS: Record<string, { icon: LucideIcon; label: string }> = {
   home: { icon: Home, label: "Zuhause" },
   users: { icon: Users, label: "Menschen" },
   music: { icon: Music, label: "Musik" },
+  "calendar-check": { icon: CalendarCheck, label: "Termine" },
+  "file-text": { icon: FileText, label: "Abgabe" },
 };
 
 export function goalIcon(name: string | null | undefined): LucideIcon {
@@ -48,12 +52,12 @@ export function goalIcon(name: string | null | undefined): LucideIcon {
 
 /** Farbe eines Ziels: eigene Farbe, sonst die des Lebensbereichs. */
 export const AREA_COLOR: Record<GoalNode["area"], string> = {
-  PRIVATE: "#60A5FA",
-  FH: "#A78BFA",
-  BUSINESS: "#8EC9AB",
+  PRIVATE: "#3b82c4",
+  FH: "#7c6bd6",
+  BUSINESS: "#4f8f6f",
 };
 
-export const GOAL_COLORS = ["#8EC9AB", "#60A5FA", "#A78BFA", "#F2B66D", "#EE8C7A", "#7CC6D6", "#D9A0C8"];
+export const GOAL_COLORS = ["#4f8f6f", "#3b82c4", "#7c6bd6", "#c98a2b", "#d0644f", "#3a9bb0", "#b05f97"];
 
 export function goalColor(g: Pick<GoalNode, "color" | "area">): string {
   return g.color || AREA_COLOR[g.area];

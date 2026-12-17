@@ -76,16 +76,19 @@ export async function POST(req: Request) {
   const body = upsertSchema.parse(await req.json());
   const date = parseDateSafe(body.date);
 
+  // Teil-Update: nur mitgeschickte Felder aendern (undefined = unveraendert,
+  // null = bewusst leeren). So kann der Morgen-Check-in Gewicht/Schlaf/Stimmung
+  // speichern, ohne Notizen aus dem Tagebuch zu ueberschreiben.
   const data = {
-    mood: body.mood ?? null,
-    energy: body.energy ?? null,
-    motivation: body.motivation ?? null,
-    soreness: body.soreness ?? null,
-    workoutFelt: body.workoutFelt ?? null,
-    sleepQuality: body.sleepQuality ?? null,
-    ateWell: body.ateWell ?? null,
-    alcoholDrinks: body.alcoholDrinks ?? null,
-    notes: body.notes ?? null,
+    mood: body.mood,
+    energy: body.energy,
+    motivation: body.motivation,
+    soreness: body.soreness,
+    workoutFelt: body.workoutFelt,
+    sleepQuality: body.sleepQuality,
+    ateWell: body.ateWell,
+    alcoholDrinks: body.alcoholDrinks,
+    notes: body.notes,
   };
 
   const entry = await prisma.dailyJournal.upsert({

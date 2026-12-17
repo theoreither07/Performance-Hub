@@ -27,10 +27,10 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         // Brand-Akzentfarben (anpassbar). "lime" heisst aus Legacy-Gruenden so,
         // zeigt seit dem Redesign 2026-07 aber auf das Salbeigruen.
-        brand: { lime: "#8EC9AB", black: "#0D0D0C" },
+        brand: { lime: "#4f8f6f", black: "#1a1a19" },
         // Domain colors
-        priv: "#60A5FA",
-        fh: "#A78BFA",
+        priv: "#3b82c4",
+        fh: "#7c6bd6",
         biz: "#8EC9AB",
       },
       borderRadius: {

@@ -162,7 +162,7 @@ export function PacePredictorCard() {
             {z2Trend !== null && (
               <p className={cn(
                 "text-[10px] tabular-nums flex items-center gap-1",
-                z2Trend < -2 ? "text-emerald-300" : z2Trend > 2 ? "text-amber-300" : "text-muted-foreground",
+                z2Trend < -2 ? "text-emerald-700" : z2Trend > 2 ? "text-amber-700" : "text-muted-foreground",
               )}>
                 {z2Trend < 0 ? <TrendingDown className="h-2.5 w-2.5" /> : <TrendingUp className="h-2.5 w-2.5" />}
                 {Math.abs(z2Trend) < 60 ? `${z2Trend >= 0 ? "+" : ""}${z2Trend.toFixed(0)}s/km vs 7-14d` : ""}
@@ -201,7 +201,7 @@ export function PacePredictorCard() {
               </p>
               <span className={cn(
                 "text-xs font-bold tabular-nums",
-                raceForecast.gap <= 0 ? "text-emerald-300" : "text-amber-300",
+                raceForecast.gap <= 0 ? "text-emerald-700" : "text-amber-700",
               )}>
                 Ziel {Math.floor(raceForecast.goalMinutes / 60)}:{String(Math.round(raceForecast.goalMinutes % 60)).padStart(2, "0")}
                 {raceForecast.gap !== 0 && ` (${raceForecast.gap > 0 ? "+" : ""}${Math.round(raceForecast.gap)}m)`}

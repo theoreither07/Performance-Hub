@@ -96,7 +96,7 @@ export function WeightCard() {
           {trend && (
             <span className={cn(
               "text-[10px] tabular-nums flex items-center gap-1",
-              trend.delta < -0.1 ? "text-emerald-300" : trend.delta > 0.1 ? "text-red-300" : "text-muted-foreground",
+              trend.delta < -0.1 ? "text-emerald-700" : trend.delta > 0.1 ? "text-red-700" : "text-muted-foreground",
             )}>
               {trend.delta < 0 ? <TrendingDown className="h-3 w-3" /> : <TrendingUp className="h-3 w-3" />}
               {trend.delta >= 0 ? "+" : ""}{trend.delta.toFixed(1)} kg /7d

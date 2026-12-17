@@ -109,7 +109,7 @@ export function PushNotificationsCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          {subscribed ? <Bell className="h-4 w-4 text-emerald-300" /> : <BellOff className="h-4 w-4 text-muted-foreground" />}
+          {subscribed ? <Bell className="h-4 w-4 text-emerald-700" /> : <BellOff className="h-4 w-4 text-muted-foreground" />}
           Push-Notifications
         </CardTitle>
       </CardHeader>
@@ -119,7 +119,7 @@ export function PushNotificationsCard() {
             Dein Browser unterstützt keine Push-Notifications. (Safari iOS: nur als installierte PWA.)
           </p>
         ) : permission === "denied" ? (
-          <p className="text-sm text-amber-300">
+          <p className="text-sm text-amber-700">
             Notifications sind im Browser-Setting blockiert. Manuell freigeben → Reload.
           </p>
         ) : !subscribed ? (

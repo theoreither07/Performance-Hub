@@ -69,7 +69,7 @@ export function HabitCard({ habit }: { habit: HabitData }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["habits"] }),
   });
 
-  const color = habit.color ?? "#8EC9AB";
+  const color = habit.color ?? "#4f8f6f";
   const pct = Math.round(habit.completionRate30 * 100);
 
   return (
@@ -96,7 +96,7 @@ export function HabitCard({ habit }: { habit: HabitData }) {
               <div className="flex items-center gap-2">
                 {habit.streak > 0 && (
                   <div className="flex items-center gap-1 text-xs">
-                    <Flame className="h-3.5 w-3.5 text-orange-400" />
+                    <Flame className="h-3.5 w-3.5 text-orange-600" />
                     <span className="font-medium">{habit.streak}</span>
                   </div>
                 )}

@@ -107,10 +107,10 @@ function GoalTagFromSession(type: string, title: string, intensityStrength?: num
 }
 
 function intensityChip(value: number): { label: string; cls: string } {
-  if (value >= 8) return { label: "HART", cls: "bg-red-500/20 text-red-300 border-red-500/40" };
-  if (value >= 6) return { label: "MODERAT", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" };
-  if (value >= 3) return { label: "LEICHT", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" };
-  return { label: "RECOVERY", cls: "bg-blue-500/20 text-blue-300 border-blue-500/40" };
+  if (value >= 8) return { label: "HART", cls: "bg-red-500/20 text-red-700 border-red-500/40" };
+  if (value >= 6) return { label: "MODERAT", cls: "bg-amber-500/20 text-amber-700 border-amber-500/40" };
+  if (value >= 3) return { label: "LEICHT", cls: "bg-emerald-500/20 text-emerald-700 border-emerald-500/40" };
+  return { label: "RECOVERY", cls: "bg-blue-500/20 text-blue-700 border-blue-500/40" };
 }
 
 function typeIcon(type: string): React.ComponentType<{ className?: string }> {
@@ -264,10 +264,10 @@ export function TrainingsTodayCard() {
             <div className="flex items-start gap-2">
               <AlertCircle className={cn(
                 "h-4 w-4 mt-0.5 shrink-0",
-                adjustQ.data.adjustment.isSickness ? "text-red-300"
-                  : adjustQ.data.adjustment.level === "critical" ? "text-orange-300"
-                  : adjustQ.data.adjustment.level === "low" ? "text-amber-300"
-                  : "text-blue-300",
+                adjustQ.data.adjustment.isSickness ? "text-red-700"
+                  : adjustQ.data.adjustment.level === "critical" ? "text-orange-700"
+                  : adjustQ.data.adjustment.level === "low" ? "text-amber-700"
+                  : "text-blue-700",
               )} />
               <div className="flex-1 min-w-0">
                 <p className="text-xs uppercase tracking-wider font-bold mb-0.5">
@@ -530,7 +530,7 @@ function SessionCard({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <p className="font-bold text-sm leading-tight">{s.title}</p>
                 {isAdjusted && (
-                  <Badge variant="outline" className="text-[9px] uppercase tracking-wider border-amber-500/40 bg-amber-500/10 text-amber-300">
+                  <Badge variant="outline" className="text-[9px] uppercase tracking-wider border-amber-500/40 bg-amber-500/10 text-amber-700">
                     Coach-Anpassung
                   </Badge>
                 )}
@@ -550,7 +550,7 @@ function SessionCard({
           </Badge>
         </div>
         {adjustmentReason && isAdjusted && (
-          <p className="text-[11px] text-amber-200/80 italic leading-snug pt-1 border-t border-amber-500/20">
+          <p className="text-[11px] text-amber-800/80 italic leading-snug pt-1 border-t border-amber-500/20">
             {adjustmentReason}
           </p>
         )}
@@ -559,7 +559,7 @@ function SessionCard({
           <span className="text-muted-foreground">Plan</span>
           <span className="font-bold tabular-nums">{planIntensity}/10</span>
           <span className="text-muted-foreground">→ Coach</span>
-          <span className={cn("font-bold tabular-nums", intensityAdjusted ? "text-amber-300" : "text-emerald-300")}>{coachAdjust}/10</span>
+          <span className={cn("font-bold tabular-nums", intensityAdjusted ? "text-amber-700" : "text-emerald-700")}>{coachAdjust}/10</span>
           <span className="text-muted-foreground italic flex-1 truncate" title={reason}>· {reason}</span>
         </div>
       </div>
@@ -589,7 +589,7 @@ function SessionCard({
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-bold">{ex.name}</span>
                     <span className="tabular-nums text-muted-foreground">{ex.sets}×{ex.reps}</span>
-                    {ex.intensity && <span className="text-[10px] uppercase tracking-wider text-amber-300/80">{ex.intensity}</span>}
+                    {ex.intensity && <span className="text-[10px] uppercase tracking-wider text-amber-700/80">{ex.intensity}</span>}
                   </div>
                   {ex.notes && <p className="text-[11px] text-muted-foreground italic leading-snug mt-0.5">{ex.notes}</p>}
                 </div>
@@ -602,7 +602,7 @@ function SessionCard({
       {/* Worauf achten */}
       {s.reasoning && (
         <div className="px-3 py-2 border-t border-border/30 bg-amber-500/5">
-          <p className="text-[10px] uppercase tracking-wider text-amber-300 flex items-center gap-1.5 mb-1 font-semibold">
+          <p className="text-[10px] uppercase tracking-wider text-amber-700 flex items-center gap-1.5 mb-1 font-semibold">
             <AlertCircle className="h-2.5 w-2.5" /> Worauf achten
           </p>
           <p className="text-xs text-foreground/90 leading-snug">{s.reasoning}</p>
@@ -612,7 +612,7 @@ function SessionCard({
       {/* Konflikte mit Kalender */}
       {s.conflicts && s.conflicts.length > 0 && (
         <div className="px-3 py-2 border-t border-border/30 bg-blue-500/5">
-          <p className="text-[10px] uppercase tracking-wider text-blue-300 mb-1">Kalender-Hinweis</p>
+          <p className="text-[10px] uppercase tracking-wider text-blue-700 mb-1">Kalender-Hinweis</p>
           <p className="text-xs text-muted-foreground italic">{s.conflicts.join(" · ")}</p>
         </div>
       )}
@@ -681,14 +681,14 @@ function SessionCard({
           </Button>
         )}
         {submitFeedback.isError && (
-          <p className="text-[11px] text-red-400 italic">
+          <p className="text-[11px] text-red-600 italic">
             {(submitFeedback.error as Error)?.message}
           </p>
         )}
         {feedback && (
           <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2">
             <div className="flex items-start gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0 mt-0.5" />
+              <Sparkles className="h-3.5 w-3.5 text-emerald-700 shrink-0 mt-0.5" />
               <p className="text-sm font-semibold text-emerald-100 leading-snug">{feedback.headline}</p>
             </div>
             {(feedback.executionScore != null || feedback.benefit || feedback.planAdherence) && (
@@ -697,7 +697,7 @@ function SessionCard({
                   <div className="flex items-center gap-1.5">
                     <span className={cn(
                       "font-data text-lg font-bold tabular-nums leading-none",
-                      feedback.executionScore >= 80 ? "text-emerald-300" : feedback.executionScore >= 50 ? "text-amber-300" : "text-red-300",
+                      feedback.executionScore >= 80 ? "text-emerald-700" : feedback.executionScore >= 50 ? "text-amber-700" : "text-red-700",
                     )}>{feedback.executionScore}</span>
                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground leading-tight">Durchführungs-<br />score /100</span>
                   </div>
@@ -705,9 +705,9 @@ function SessionCard({
                 {feedback.planAdherence && (
                   <span className={cn(
                     "text-[10px] font-medium rounded-full px-2 py-0.5 border",
-                    feedback.planAdherence === "matched" ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
-                      : feedback.planAdherence === "partial" ? "bg-amber-500/15 border-amber-500/40 text-amber-200"
-                      : feedback.planAdherence === "different" ? "bg-red-500/15 border-red-500/40 text-red-200"
+                    feedback.planAdherence === "matched" ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800"
+                      : feedback.planAdherence === "partial" ? "bg-amber-500/15 border-amber-500/40 text-amber-800"
+                      : feedback.planAdherence === "different" ? "bg-red-500/15 border-red-500/40 text-red-800"
                       : "bg-muted/40 border-border text-muted-foreground",
                   )}>
                     {feedback.planAdherence === "matched" ? "Wie geplant"
@@ -717,7 +717,7 @@ function SessionCard({
                   </span>
                 )}
                 {feedback.benefit && (
-                  <span className="text-[10px] font-medium rounded-full px-2 py-0.5 border bg-sky-500/15 border-sky-500/40 text-sky-200">
+                  <span className="text-[10px] font-medium rounded-full px-2 py-0.5 border bg-sky-500/15 border-sky-500/40 text-sky-800">
                     {feedback.benefit}
                   </span>
                 )}
@@ -727,14 +727,14 @@ function SessionCard({
               <ul className="space-y-1 ml-5">
                 {feedback.bullets.map((b, i) => (
                   <li key={i} className="text-xs text-foreground/90 flex items-start gap-1.5 leading-snug">
-                    <span className="text-emerald-400/70 mt-0.5">›</span>
+                    <span className="text-emerald-600/70 mt-0.5">›</span>
                     <span>{b}</span>
                   </li>
                 ))}
               </ul>
             )}
             {feedback.nextSetup && (
-              <p className="text-[11px] text-emerald-200/80 italic border-t border-emerald-500/20 pt-2 ml-5">
+              <p className="text-[11px] text-emerald-800/80 italic border-t border-emerald-500/20 pt-2 ml-5">
                 Setup morgen: {feedback.nextSetup}
               </p>
             )}
@@ -802,7 +802,7 @@ function WorkoutPicker({
       )}
 
       {!isLoading && matchingWorkouts.length === 0 && otherWorkouts.length === 0 && (
-        <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-200">
+        <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-800">
           Keine Workouts heute in Garmin. Klick „Ohne Tracker" wenn du es manuell absolviert hast.
         </div>
       )}

@@ -165,20 +165,20 @@ export function WeeklyPlanCard() {
       <div className="space-y-5">
         {gen.error && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-            <p className="text-red-300">{gen.error instanceof Error ? gen.error.message : String(gen.error)}</p>
+            <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+            <p className="text-red-700">{gen.error instanceof Error ? gen.error.message : String(gen.error)}</p>
           </div>
         )}
         {plan?.errorMessage && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-            <p className="text-red-300">{plan.errorMessage}</p>
+            <AlertTriangle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+            <p className="text-red-700">{plan.errorMessage}</p>
           </div>
         )}
 
         {plan?.weekOverview && (
           <section>
-            <h3 className="text-xs uppercase tracking-wider text-amber-400 font-medium mb-2">Wochen-Fokus</h3>
+            <h3 className="text-xs uppercase tracking-wider text-amber-600 font-medium mb-2">Wochen-Fokus</h3>
             <Markdown text={plan.weekOverview} />
           </section>
         )}
@@ -190,7 +190,7 @@ export function WeeklyPlanCard() {
         )}
         {plan?.watchouts && (
           <section>
-            <h3 className="text-xs uppercase tracking-wider text-blue-300 font-medium mb-2">Worauf achten</h3>
+            <h3 className="text-xs uppercase tracking-wider text-blue-700 font-medium mb-2">Worauf achten</h3>
             <Markdown text={plan.watchouts} />
           </section>
         )}
