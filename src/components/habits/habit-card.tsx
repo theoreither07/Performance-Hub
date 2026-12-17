@@ -69,7 +69,7 @@ export function HabitCard({ habit }: { habit: HabitData }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["habits"] }),
   });
 
-  const color = habit.color ?? "#AAFF00";
+  const color = habit.color ?? "#8EC9AB";
   const pct = Math.round(habit.completionRate30 * 100);
 
   return (

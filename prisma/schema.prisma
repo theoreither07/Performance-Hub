@@ -41,6 +41,7 @@ model User {
   vitalitySnapshots DailyVitalitySnapshot[]
   sessionFeedbacks  WorkoutSessionFeedback[]
   scorePredictions  ScorePrediction[]
+  goals             Goal[]
 }
 
 // Web-Push-API Subscription pro Device
@@ -141,6 +142,8 @@ model Todo {
   projectId       String?
   // Geschaetzte Dauer in Minuten — Basis fuer automatische Wochenplanung (Phase 4)
   estimatedMinutes Int?
+  // Optionale Verknuepfung zu einer Ziel-Etappe (Visionboard). Abhaken zahlt auf das Ziel ein.
+  goalId          String?
   // Offline-Sync
   clientId    String?    @unique // ID, die der Client beim Anlegen offline vergibt
   createdAt   DateTime   @default(now())
@@ -148,6 +151,7 @@ model Todo {
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  goal    Goal?    @relation(fields: [goalId], references: [id], onDelete: SetNull)
   tags    Tag[]    @relation("TodoTags")
 
   @@index([userId, area, status])
@@ -316,6 +320,27 @@ model WorkoutSession {
 
   @@index([date])
   @@index([type, date])
+}
+
+// Kraft-Training auf Satz-Ebene — importiert aus Alpha Progression (CSV-Export
+// aus der App, Import-UI unter /health/gym). Single-User wie WorkoutSession.
+// Dedupe beim Import: alle Saetze der im Import vorkommenden Tage werden geloescht
+// und neu geschrieben (idempotent pro Datum; kein Unique-Constraint auf Set-Ebene,
+// weil identische Saetze am selben Tag legitim sind).
+model StrengthSet {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  exercise  String
+  setIndex  Int      @default(0)
+  weightKg  Float?   // null = Koerpergewicht/ohne Zusatzlast
+  reps      Int?
+  rpe       Float?   // RPE 1-10; RIR-Spalten werden beim Import als 10-RIR konvertiert
+  notes     String?
+  source    String   @default("alpha-progression")
+  createdAt DateTime @default(now())
+
+  @@index([date])
+  @@index([exercise, date])
 }
 
 // Trainingsplan + Ziele — Input fuer den KI-Trainer
@@ -489,7 +514,8 @@ model LongTermGoal {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goals Goal[]
 
   @@index([userId, active])
   @@index([userId, targetDate])
@@ -590,6 +616,8 @@ model WorkoutDetail {
   cadenceDriftPct   Float?
   // Time-in-Zone als Map: { z1: sec, z2: sec, z3: sec, z4: sec, z5: sec }
   timeInZone        Json?
+  // GPS-Route (downgesampelt): JSON-Array von [lat, lng] fuer die Karten-Anzeige.
+  route             Json?
   // Roh-Garmin-Details als Backup
   rawGarminData     Json?
   fetchedAt         DateTime @default(now())
@@ -646,6 +674,10 @@ model WorkoutSessionFeedback {
   headline        String
   bullets         Json     // string[]
   nextSetup       String?
+  // Coach-Bewertung der Durchfuehrung:
+  executionScore  Int?     // 0-100: wie gut wurde die geplante Session umgesetzt
+  planAdherence   String?  // matched | partial | different | no_tracker
+  benefit         String?  // kurzer Trainingsnutzen (z.B. "VO2max-Reiz", "Grundlagenausdauer")
   provider        String?
   model           String?
   createdAt       DateTime @default(now())
@@ -679,3 +711,38 @@ model DailyVitalitySnapshot {
 // =========================================================
 // model Note { ... }
 // model MailMessage { ... } // Cache fuer Gmail-Inbox
+
+// =========================================================
+// Ziele / Visionboard — Baum aus Zielen und immer kleineren Etappen.
+// Wurzeln (parentId = null) sind die grossen Ziele auf dem Board.
+// Fortschritt wird berechnet (src/lib/goals/progress.ts), nicht gespeichert:
+//   Blatt  = erledigt ? 100% : Anteil erledigter verknuepfter ToDos
+//   Knoten = gewichteter Schnitt der Unter-Etappen
+//   Sportziel (longTermGoalId) = Fortschritt Start- → Zielwert aus Garmin-Daten
+// =========================================================
+
+model Goal {
+  id             String    @id @default(cuid())
+  userId         String
+  parentId       String?
+  area           LifeArea  @default(PRIVATE)
+  title          String
+  description    String?   @db.Text // "Warum ist mir das wichtig?"
+  icon           String?   // lucide-Icon-Name
+  color          String?   // hex
+  targetDate     DateTime? @db.Date
+  doneAt         DateTime?
+  weight         Int       @default(1)
+  sortOrder      Int       @default(0)
+  longTermGoalId String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent       Goal?         @relation("GoalTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children     Goal[]        @relation("GoalTree")
+  longTermGoal LongTermGoal? @relation(fields: [longTermGoalId], references: [id], onDelete: SetNull)
+  todos        Todo[]
+
+  @@index([userId, parentId])
+}

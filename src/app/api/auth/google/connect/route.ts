@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db/prisma";
 import { buildOAuthAuthUrl } from "@/lib/api/google-fetch";
 
 const SCOPES = [
@@ -12,6 +14,12 @@ const SCOPES = [
 ];
 
 export async function GET(req: Request) {
+  // Liegt unter dem oeffentlichen /api/auth-Prefix (Middleware laesst durch) —
+  // Account-Linking darf aber nur ein eingeloggter User anstossen.
+  const session = await auth();
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const { searchParams } = new URL(req.url);
   const kind = searchParams.get("kind") === "BUSINESS" ? "BUSINESS" : "PRIVATE";
 
@@ -21,10 +29,16 @@ export async function GET(req: Request) {
     );
   }
 
+  // userId in den state legen: Nach dem Rueck-Redirect von Google trifft der
+  // Callback ggf. ohne Session-Cookie ein (anderer Host/Domain) — dann findet er
+  // den User ueber diese ID statt an "Not authenticated" zu scheitern.
+  const me = await prisma.user.findUnique({ where: { email: session.user.email } });
+  const state = `${kind}|${me?.id ?? ""}`;
+
   const redirectUri = `${process.env.NEXTAUTH_URL ?? "http://localhost:3001"}/api/auth/google/callback`;
   const url = buildOAuthAuthUrl({
     scope: SCOPES,
-    state: kind,
+    state,
     loginHint: kind === "BUSINESS" ? process.env.GOOGLE_BUSINESS_EMAIL : process.env.GOOGLE_PRIVATE_EMAIL,
     redirectUri,
     accessType: "offline",

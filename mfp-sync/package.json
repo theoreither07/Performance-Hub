@@ -1,0 +1,15 @@
+{
+  "name": "mfp-sync",
+  "version": "1.0.0",
+  "description": "MyFitnessPal Session-Keeper: haelt via Puppeteer ein dauerhaft eingeloggtes Chrome-Profil und exportiert vor jedem Sync frische Cookies fuer sync.py",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "login": "node login.js",
+    "seed": "node seed-cookies.js",
+    "refresh": "node refresh-cookies.js"
+  },
+  "dependencies": {
+    "puppeteer": "^25.3.0"
+  }
+}

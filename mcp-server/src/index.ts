@@ -154,6 +154,25 @@ const TOOLS = [
     },
   },
   {
+    name: "create_calendar_event",
+    description: "Traegt einen Termin in den privaten Google-Kalender ein. Zeit ENTWEDER ueber date+start(+durationMin) ODER ueber startISO+endISO angeben. category bestimmt die Farbe: training (gruen), private (blau), work (orange), other (violett). Default-Dauer 60 min, Default-Kategorie private.",
+    inputSchema: {
+      type: "object",
+      required: ["title"],
+      properties: {
+        title: { type: "string", description: "Titel des Termins" },
+        date: { type: "string", description: "yyyy-MM-dd — zusammen mit start benutzen" },
+        start: { type: "string", description: "HH:mm Startzeit — zusammen mit date benutzen" },
+        durationMin: { type: "integer", minimum: 5, maximum: 1440, description: "Dauer in Minuten, default 60" },
+        startISO: { type: "string", description: "Alternativ zu date/start: ISO-Startzeit, z.B. 2026-07-10T14:00:00" },
+        endISO: { type: "string", description: "Alternativ: ISO-Endzeit" },
+        category: { type: "string", enum: ["training", "private", "work", "other"] },
+        location: { type: "string", description: "Ort (optional)" },
+        description: { type: "string", description: "Notiz/Beschreibung (optional)" },
+      },
+    },
+  },
+  {
     name: "get_health",
     description: "Gibt Health-Metrik-Summary der letzten N Tage (default 14): latest + 7-Tage-Average pro Kategorie (HRV, Schlaf, Body Battery, etc.) plus volle Zeitreihe.",
     inputSchema: {
@@ -323,6 +342,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const q = new URLSearchParams();
       if (args.days) q.set("days", String(args.days));
       result = await api("GET", `/api/mcp/calendar?${q}`);
+    } else if (name === "create_calendar_event") {
+      result = await api("POST", "/api/mcp/calendar", args);
     } else if (name === "get_health") {
       const q = new URLSearchParams();
       if (args.days) q.set("days", String(args.days));

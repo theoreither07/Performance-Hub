@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
+import { auth } from "@/auth";
 import { subDays, startOfDay } from "date-fns";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  // Defense-in-Depth: HealthMetric hat keine userId (Single-User-Tabelle),
+  // deshalb hier expliziter Session-Check zusaetzlich zum Middleware-Guard.
+  const session = await auth();
+  if (!session?.user?.email) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const { searchParams } = new URL(req.url);
   const days = Math.min(180, Math.max(1, Number(searchParams.get("days") ?? "30")));
 

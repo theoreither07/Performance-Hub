@@ -11,7 +11,7 @@ export type TaskStatus = "TODO" | "IN_PROGRESS" | "WAITING" | "DONE" | "CANCELLE
 export const LIFE_AREAS: { value: LifeArea; label: string; color: string }[] = [
   { value: "PRIVATE", label: "Privat", color: "#60A5FA" },
   { value: "FH", label: "FH", color: "#A78BFA" },
-  { value: "BUSINESS", label: "Business", color: "#AAFF00" },
+  { value: "BUSINESS", label: "Business", color: "#8EC9AB" },
 ];
 
 export const PRIORITIES: { value: Priority; label: string }[] = [
@@ -31,6 +31,13 @@ export interface CalendarEvent {
   location?: string;
   description?: string;
   allDay: boolean;
+  // Felder fuer Rueckschreiben in den Google-Kalender (Verschieben/Bearbeiten/Loeschen):
+  calendarId?: string;      // Google calendarId, in dem das Event liegt
+  googleEventId?: string;   // rohe Google-Event-ID
+  coachManaged?: boolean;   // vom Wochenplaner-Coach erzeugt ([Coach] …)
+  category?: string;        // training | private | work | other (aus extendedProperties)
+  recurring?: boolean;      // Teil einer Serie — nicht per Grid verschiebbar
+  writable?: boolean;       // Account hat Schreib-Scope → editierbar
 }
 
 export interface WeatherDay {

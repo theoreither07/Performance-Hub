@@ -83,6 +83,10 @@ export async function fetchEventsForRange(timeMin: Date, timeMax: Date): Promise
 
   for (const acc of accounts) {
     if (acc.calendars.length === 0) continue;
+    // Hat der Account Schreib-Scope? Nur dann sind seine Events editierbar.
+    const writable = (acc.scopes ?? []).some(
+      (s) => s === "https://www.googleapis.com/auth/calendar.events" || s === "https://www.googleapis.com/auth/calendar",
+    );
     try {
       const accessToken = await getAccessToken(acc.refreshToken);
 
@@ -113,6 +117,12 @@ export async function fetchEventsForRange(timeMin: Date, timeMax: Date): Promise
               location: ev.location ?? undefined,
               description: ev.description ?? undefined,
               allDay: !ev.start?.dateTime,
+              calendarId: cal.calendarId,
+              googleEventId: ev.id ?? undefined,
+              coachManaged: ev.extendedProperties?.private?.coach_managed === "true",
+              category: ev.extendedProperties?.private?.category ?? undefined,
+              recurring: Boolean(ev.recurringEventId),
+              writable,
             });
           }
         } catch (innerErr) {

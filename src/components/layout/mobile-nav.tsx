@@ -37,7 +37,7 @@ export function MobileBottomNav() {
         "safe-bottom",
       )}
     >
-      <div className="grid grid-cols-4 h-14">
+      <div className="grid h-14" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const active = path === item.href || (item.href !== "/" && path.startsWith(item.href));
           const Icon = item.icon;

@@ -58,13 +58,13 @@ export function TopBar() {
           <p className="text-sm font-medium leading-none">
             {format(now, "EEEE, d. MMMM", { locale: de })}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{format(now, "HH:mm")} Uhr</p>
+          <p className="font-data text-xs text-muted-foreground mt-0.5">{format(now, "HH:mm")} Uhr</p>
         </div>
         <div className="lg:hidden">
           <p className="text-sm font-semibold leading-none">
             {format(now, "EEE, d. MMM", { locale: de })}
           </p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">{format(now, "HH:mm")}</p>
+          <p className="font-data text-[10px] text-muted-foreground mt-0.5">{format(now, "HH:mm")}</p>
         </div>
         <div className="flex items-center gap-1 ml-auto">
           <Button

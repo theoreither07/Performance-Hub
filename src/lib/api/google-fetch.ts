@@ -133,6 +133,7 @@ export interface CalendarEventApi {
 export interface EventInsertBody {
   summary: string;
   description?: string;
+  location?: string;
   start: { dateTime: string; timeZone?: string };
   end: { dateTime: string; timeZone?: string };
   extendedProperties?: { private?: Record<string, string> };
@@ -174,6 +175,14 @@ export async function calendarEventInsert(
   });
 }
 
+export async function calendarEventGet(
+  accessToken: string,
+  calendarId: string,
+  eventId: string,
+): Promise<CalendarEventApi> {
+  return googleFetch(CALENDAR_BASE, `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, accessToken);
+}
+
 export async function calendarEventDelete(
   accessToken: string,
   calendarId: string,
@@ -184,17 +193,37 @@ export async function calendarEventDelete(
   });
 }
 
+/** Teil-Update eines Events (z.B. Start/Ende beim Verschieben im Wochenplaner). */
+export async function calendarEventPatch(
+  accessToken: string,
+  calendarId: string,
+  eventId: string,
+  body: Partial<EventInsertBody>,
+): Promise<CalendarEventApi> {
+  return googleFetch(CALENDAR_BASE, `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, accessToken, {
+    method: "PATCH",
+    body,
+  });
+}
+
 // ============================================================================
 // Gmail API
 // ============================================================================
 
 export interface GmailMessageRef { id: string; threadId: string; }
+export interface GmailMessagePart {
+  partId?: string;
+  mimeType?: string;
+  filename?: string;
+  body?: { attachmentId?: string; size?: number; data?: string };
+  parts?: GmailMessagePart[];
+}
 export interface GmailMessage {
   id: string;
   threadId: string;
   labelIds?: string[];
   snippet?: string;
-  payload?: { headers?: Array<{ name: string; value: string }> };
+  payload?: { headers?: Array<{ name: string; value: string }>; parts?: GmailMessagePart[]; mimeType?: string; filename?: string; body?: GmailMessagePart["body"] };
   internalDate?: string;
 }
 
@@ -215,8 +244,31 @@ export async function gmailMessageGet(
   });
 }
 
+/** Attachment-Inhalt (base64url in .data) eines Message-Parts holen. */
+export async function gmailAttachmentGet(
+  accessToken: string,
+  messageId: string,
+  attachmentId: string,
+): Promise<{ size?: number; data?: string }> {
+  return googleFetch(GMAIL_BASE, `/users/me/messages/${messageId}/attachments/${attachmentId}`, accessToken);
+}
+
 export async function gmailUserProfile(accessToken: string): Promise<{ emailAddress: string }> {
   return googleFetch(GMAIL_BASE, "/users/me/profile", accessToken);
+}
+
+/**
+ * E-Mail-Adresse ueber den OAuth2-userinfo-Endpoint. Braucht nur den
+ * userinfo.email-Scope (nicht-sensibel, wird immer gewaehrt) — funktioniert also
+ * auch, wenn der User den Gmail-Scope im Consent-Dialog abgewaehlt hat.
+ */
+export async function googleUserinfoEmail(accessToken: string): Promise<string | null> {
+  const res = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return null;
+  const data = (await res.json().catch(() => null)) as { email?: string } | null;
+  return data?.email ?? null;
 }
 
 export async function gmailLabelGet(

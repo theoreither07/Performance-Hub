@@ -3,50 +3,58 @@
 @tailwind utilities;
 
 @layer base {
+  /* =========================================================
+     Design-Tokens „Messinstrument“ (Redesign 2026-07)
+     Warme Graphit-Neutraltoene, abgestimmt auf die validierten
+     Chart-Oberflaechen (#1a1a19 Card / #0d0d0c Page, s.
+     chart-theme.ts). Akzent: ruhiges Salbeigruen statt Neon-Lime —
+     traegt „Erholung/Gesundheit“, nicht „Alarm“.
+     ========================================================= */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 6%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 6%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6%;
-    --primary: 76 100% 50%;          /* Brand accent (Lime) */
-    --primary-foreground: 0 0% 6%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 0 0% 6%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 46%;
-    --accent: 240 5% 96%;
-    --accent-foreground: 0 0% 6%;
-    --destructive: 0 84% 60%;
+    --background: 60 14% 97%;
+    --foreground: 60 4% 5%;
+    --card: 60 17% 99%;
+    --card-foreground: 60 4% 5%;
+    --surface-2: 60 9% 95%;
+    --popover: 60 17% 99%;
+    --popover-foreground: 60 4% 5%;
+    --primary: 152 30% 34%;          /* Salbei, dunkel genug fuer helle Flaeche */
+    --primary-foreground: 60 17% 99%;
+    --secondary: 60 7% 93%;
+    --secondary-foreground: 60 4% 5%;
+    --muted: 60 7% 93%;
+    --muted-foreground: 50 4% 38%;
+    --accent: 60 7% 92%;
+    --accent-foreground: 60 4% 5%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 90%;
-    --input: 240 6% 90%;
-    --ring: 76 100% 50%;
-    --radius: 0.5rem;
+    --border: 55 6% 87%;
+    --input: 55 6% 87%;
+    --ring: 152 30% 34%;
+    --radius: 0.375rem;
   }
 
   .dark {
-    --background: 0 0% 6%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 10%;
-    --card-foreground: 0 0% 98%;
-    --surface-2: 0 0% 13%;           /* nested/inset panels, one step above card */
-    --popover: 0 0% 11%;             /* opake Dropdown-Flaeche, etwas heller als card */
-    --popover-foreground: 0 0% 98%;
-    --primary: 76 100% 50%;
-    --primary-foreground: 0 0% 6%;
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 12%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62% 45%;
+    --background: 60 3% 5%;          /* #0d0d0c — Page-Ebene */
+    --foreground: 55 9% 96%;
+    --card: 60 2% 10%;               /* #1a1a19 — Chart-/Card-Surface */
+    --card-foreground: 55 9% 96%;
+    --surface-2: 60 2% 13%;          /* nested/inset panels, one step above card */
+    --popover: 60 2% 11%;            /* opake Dropdown-Flaeche, etwas heller als card */
+    --popover-foreground: 55 9% 96%;
+    --primary: 152 32% 66%;          /* Salbei #8ec9ab */
+    --primary-foreground: 160 20% 8%;
+    --secondary: 60 2% 12%;
+    --secondary-foreground: 55 9% 96%;
+    --muted: 60 2% 12%;
+    --muted-foreground: 50 5% 63%;
+    --accent: 60 3% 14%;
+    --accent-foreground: 55 9% 96%;
+    --destructive: 0 62% 48%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 16%;
-    --input: 0 0% 16%;
-    --ring: 76 100% 50%;
+    --border: 60 3% 16%;
+    --input: 60 3% 16%;
+    --ring: 152 32% 66%;
   }
 
   * {
@@ -61,11 +69,22 @@
   h1, h2, h3 {
     @apply tracking-tight;
   }
+
+  /* Messwerte: Tabellenziffern ueberall — Zahlen stehen wie auf einem Instrument. */
+  body {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @layer utilities {
   .glass {
     @apply bg-card/60 backdrop-blur-xl border border-border/50;
+  }
+  /* Mono-Ziffern fuer hervorgehobene Messwerte (Scores, Loads, Paces). */
+  .font-data {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
   }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }

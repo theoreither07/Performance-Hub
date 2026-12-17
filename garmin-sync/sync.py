@@ -106,7 +106,7 @@ def map_activity_type(garmin_type: str | None) -> str:
     t = garmin_type.lower()
     if "run" in t:
         return "running"
-    if "cycl" in t or "bike" in t or "ride" in t:
+    if "cycl" in t or "bik" in t or "ride" in t or "road" in t:
         return "cycling"
     if "strength" in t or "weight" in t or "fitness_equipment" in t:
         return "strength"
@@ -150,7 +150,7 @@ def compute_drifts(details: dict | None) -> dict:
     Wir normalisieren auf SECONDS RELATIV zum Activity-Start (small int).
     """
     out = {"paceDriftPct": None, "cadenceDriftPct": None, "hrMaxAt": None,
-           "hrCurve": None, "cadenceCurve": None, "timeInZone": None}
+           "hrCurve": None, "cadenceCurve": None, "timeInZone": None, "route": None}
     if not details or "activityDetailMetrics" not in details:
         return out
     metrics = details.get("activityDetailMetrics", [])
@@ -162,8 +162,11 @@ def compute_drifts(details: dict | None) -> dict:
     idx_pace = None
     idx_cad = None
     idx_time = None
+    idx_lat = None
+    idx_lng = None
     for i, k in enumerate(metric_keys):
         key = k.get("key", "")
+        kl = key.lower()
         if "heartRate" in key.lower() or key == "directHeartRate":
             idx_hr = i
         elif "speed" in key.lower() or "pace" in key.lower():
@@ -172,11 +175,16 @@ def compute_drifts(details: dict | None) -> dict:
             idx_cad = i
         elif "timestamp" in key.lower() or key == "directTimestamp":
             idx_time = i
+        elif "latitude" in kl:
+            idx_lat = i
+        elif "longitude" in kl:
+            idx_lng = i
 
     # Sammle Roh-Punkte
     hr_pts = []
     pace_pts = []
     cad_pts = []
+    gps_pts = []  # (lat, lng)
     for n, m in enumerate(metrics):
         vals = m.get("metrics", [])
         if not vals: continue
@@ -190,6 +198,18 @@ def compute_drifts(details: dict | None) -> dict:
             pace_pts.append((t, vals[idx_pace]))
         if idx_cad is not None and len(vals) > idx_cad and vals[idx_cad] is not None:
             cad_pts.append((t, vals[idx_cad]))
+        if (idx_lat is not None and idx_lng is not None
+                and len(vals) > max(idx_lat, idx_lng)
+                and vals[idx_lat] is not None and vals[idx_lng] is not None):
+            gps_pts.append((vals[idx_lat], vals[idx_lng]))
+
+    # Route downsamplen auf max ~200 Punkte (fuer eine schlanke Karten-Spur).
+    if len(gps_pts) >= 2:
+        step = max(1, len(gps_pts) // 200)
+        sampled = gps_pts[::step]
+        if sampled[-1] != gps_pts[-1]:
+            sampled.append(gps_pts[-1])
+        out["route"] = [[round(lat, 5), round(lng, 5)] for lat, lng in sampled]
 
     # Normalize Timestamps: subtract t0 + ms→sec wenn nötig.
     # Garmin's directTimestamp = unix ms (z.B. 1.7e12). Diff zum t0 in ms.
@@ -277,9 +297,9 @@ def upsert_workout_detail(c, workout_id: str, detail_data: dict) -> bool:
     cur.execute(
         '''INSERT INTO "WorkoutDetail"
            (id, "workoutId", laps, "hrCurve", "cadenceCurve", "hrMaxAt",
-            "paceDriftPct", "cadenceDriftPct", "timeInZone", "rawGarminData", "fetchedAt")
+            "paceDriftPct", "cadenceDriftPct", "timeInZone", route, "rawGarminData", "fetchedAt")
            VALUES (gen_random_uuid()::text, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s,
-                   %s, %s, %s::jsonb, %s::jsonb, NOW())
+                   %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, NOW())
            ON CONFLICT ("workoutId") DO UPDATE SET
              laps = EXCLUDED.laps,
              "hrCurve" = EXCLUDED."hrCurve",
@@ -288,6 +308,7 @@ def upsert_workout_detail(c, workout_id: str, detail_data: dict) -> bool:
              "paceDriftPct" = EXCLUDED."paceDriftPct",
              "cadenceDriftPct" = EXCLUDED."cadenceDriftPct",
              "timeInZone" = EXCLUDED."timeInZone",
+             route = EXCLUDED.route,
              "rawGarminData" = EXCLUDED."rawGarminData",
              "fetchedAt" = NOW()''',
         (
@@ -299,6 +320,7 @@ def upsert_workout_detail(c, workout_id: str, detail_data: dict) -> bool:
             drifts.get("paceDriftPct"),
             drifts.get("cadenceDriftPct"),
             None,  # timeInZone — already in WorkoutSession.hrZones
+            json.dumps(drifts.get("route")) if drifts.get("route") else None,
             None,  # rawGarminData — Skip um Disk zu schonen, on-demand neu fetchbar
         ),
     )
@@ -524,8 +546,10 @@ def main():
             written += n
         print(f"[garmin] {days_back} Tage parallel ({workers} workers) in {time.monotonic() - t_days:.1f}s — {written} Metriken")
 
-        # VO2max — nur bei Full-Sync (>= 7 Tage) oder explizit angefragt
-        if not args.skip_vo2max and days_back >= 7:
+        # VO2max/Threshold — bei jedem Sync (ausser explizit uebersprungen), damit
+        # der Wert auch beim stuendlichen Quick-Sync (--days 2) aktuell bleibt.
+        # Ein einzelner, guenstiger biometricProfile-Call.
+        if not args.skip_vo2max:
             t_v = time.monotonic()
             try:
                 profile = api.connectapi("/userprofile-service/userprofile/personal-information")

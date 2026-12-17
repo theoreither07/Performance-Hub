@@ -99,6 +99,10 @@ export async function applyWeekPlanForUser(
   }
   const weekStartKey = format(weekStart, "yyyy-MM-dd");
   const weekEnd = addDays(weekStart, 7);
+  // Bei Apply auf die LAUFENDE Woche: Vergangenheit nicht anfassen — weder alte
+  // Events loeschen noch neue in bereits vergangene Tage schreiben.
+  const todayKey = format(now, "yyyy-MM-dd");
+  const deleteFrom = new Date(Math.max(weekStart.getTime(), startOfDay(now).getTime()));
 
   // Plan laden — TZ-tolerant: scanne alle Plaene der letzten 14d und matche per format(weekStart, "yyyy-MM-dd")
   // (statt rauf-stoplernden startOfDay-Lookup der durch TZ-Drift den Plan verfehlen kann)
@@ -112,9 +116,11 @@ export async function applyWeekPlanForUser(
     return { error: "Kein Plan zum Uebertragen vorhanden — erst 'Trainings-Woche planen'.", status: 400 };
   }
 
-  // Privaten Account ermitteln (Source-of-Truth fuer Kalender-Schreibung)
+  // Privaten Account ermitteln (Source-of-Truth fuer Kalender-Schreibung).
+  // Nur einen verbundenen Account (mit Refresh-Token) — ein leerer Platzhalter
+  // darf den echten nicht verdecken.
   const acc = await prisma.googleAccount.findFirst({
-    where: { userId, kind: "PRIVATE" },
+    where: { userId, kind: "PRIVATE", refreshToken: { not: "" } },
   });
   if (!acc || !acc.refreshToken) {
     return { error: "Privater Google-Account nicht verbunden. In /settings neu verbinden.", status: 400 };
@@ -130,14 +136,29 @@ export async function applyWeekPlanForUser(
     };
   }
 
-  const accessToken = await getAccessToken(acc.refreshToken);
+  // Access-Token holen — bei widerrufenem/abgelaufenem Refresh-Token (invalid_grant)
+  // NICHT hart abstuerzen: der Plan ist bereits als Entwurf gespeichert und wird im
+  // Wochenplaner angezeigt. Wir geben eine klare Meldung zurueck statt eines 500ers.
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken(acc.refreshToken);
+  } catch (err) {
+    const m = (err as Error).message || String(err);
+    const revoked = /invalid_grant|revoked|expired/i.test(m);
+    return {
+      error: revoked
+        ? "Google-Kalender-Verbindung ist abgelaufen. Der Plan ist im Wochenplaner gespeichert und sichtbar — zum Eintragen in den Google-Kalender bitte den privaten Account in /settings neu verbinden."
+        : `Google-Kalender-Zugriff fehlgeschlagen: ${m}`,
+      status: 400,
+    };
+  }
   const warnings: string[] = [];
 
   // 1a) Bestehende Coach-Managed-Events der Ziel-Woche im Primary-Kalender finden + loeschen
   let deletedCoach = 0;
   try {
     const list = await calendarEventsList(accessToken, "primary", {
-      timeMin: weekStart.toISOString(),
+      timeMin: deleteFrom.toISOString(),
       timeMax: weekEnd.toISOString(),
       privateExtendedProperty: "coach_managed=true",
       maxResults: 250,
@@ -163,7 +184,7 @@ export async function applyWeekPlanForUser(
   const recurringMastersToDelete = new Set<string>();
   try {
     const list2 = await calendarEventsList(accessToken, "primary", {
-      timeMin: weekStart.toISOString(),
+      timeMin: deleteFrom.toISOString(),
       timeMax: weekEnd.toISOString(),
       maxResults: 500,
       singleEvents: true,
@@ -207,6 +228,7 @@ export async function applyWeekPlanForUser(
   let created = 0;
   for (const day of proposed.days) {
     if (!Array.isArray(day.sessions) || day.sessions.length === 0) continue;
+    if (day.date < todayKey) continue; // Vergangenheit nie beschreiben
     for (const s of day.sessions) {
       if (s.type === "rest") continue;
       const startIso = `${day.date}T${s.start}:00`;

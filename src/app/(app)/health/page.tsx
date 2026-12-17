@@ -26,6 +26,7 @@ import { MorningRitualCard } from "@/components/health/morning-ritual-card";
 import { VitalityCard } from "@/components/health/vitality-card";
 import { PeriodizationCard } from "@/components/health/periodization-card";
 import { PacePredictorCard } from "@/components/health/pace-predictor-card";
+import { CyclingProfileCard } from "@/components/health/cycling-profile-card";
 import { PaceHrTrendCard } from "@/components/health/pace-hr-trend-card";
 import { RunningTrendsCard } from "@/components/health/running-trends-card";
 import { HealthTabs, HealthTabsDesktop, type HealthTab } from "@/components/health/health-tabs";
@@ -295,6 +296,7 @@ function HealthPageInner() {
           <>
             <StreaksCard />
             <PacePredictorCard />
+            <CyclingProfileCard />
             <PaceHrTrendCard />
             <RunningTrendsCard />
             <WeeklyInsights />

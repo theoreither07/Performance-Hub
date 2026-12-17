@@ -6,6 +6,7 @@
  * Dual-Linie im gleichen SVG-Stil wie die uebrigen Sparklines/Trend-Cards.
  */
 import * as React from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Flame } from "lucide-react";
@@ -26,7 +27,7 @@ interface NutritionDay {
 interface NutritionResponse { days: NutritionDay[] }
 
 const IN_COLOR = "#FDBA74"; // amber-300 — Kalorien rein
-const OUT_COLOR = "#AAFF00"; // primary — Kalorien raus
+const OUT_COLOR = "#8EC9AB"; // primary — Kalorien raus
 
 export function CalorieBalanceCard() {
   const q = useQuery<NutritionResponse>({
@@ -51,7 +52,7 @@ export function CalorieBalanceCard() {
           <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-semibold">
             <Flame className="h-3.5 w-3.5 text-primary" /> Kalorienbilanz
           </p>
-          <span className="text-[10px] text-muted-foreground">30d · MyFitnessPal</span>
+          <Link href="/health/nutrition" className="text-[10px] text-primary hover:underline">Details →</Link>
         </div>
 
         {latest ? (

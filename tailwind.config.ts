@@ -7,6 +7,10 @@ const config: Config = {
   theme: {
     container: { center: true, padding: "1rem" },
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
       colors: {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -21,12 +25,13 @@ const config: Config = {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
-        // Brand-Akzentfarben (anpassbar)
-        brand: { lime: "#AAFF00", black: "#0A0A0A" },
+        // Brand-Akzentfarben (anpassbar). "lime" heisst aus Legacy-Gruenden so,
+        // zeigt seit dem Redesign 2026-07 aber auf das Salbeigruen.
+        brand: { lime: "#8EC9AB", black: "#0D0D0C" },
         // Domain colors
         priv: "#60A5FA",
         fh: "#A78BFA",
-        biz: "#AAFF00",
+        biz: "#8EC9AB",
       },
       borderRadius: {
         lg: "var(--radius)",

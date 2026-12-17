@@ -6,7 +6,7 @@ import { subDays, addDays, startOfDay, startOfWeek, format } from "date-fns";
 import { viennaHhMm } from "@/lib/utils/vienna-tz";
 import { analyzeCoach, type CoachContext } from "@/lib/health/coach-analysis";
 import { getPlannedTrainings, groupByDay, filterUnfulfilledPlans } from "@/lib/health/planned-trainings";
-import { completeWithFallback, type AiMessage } from "@/lib/ai/client";
+import { completeWithSearch, type AiMessage } from "@/lib/ai/client";
 import { buildChatContext, type ChatContextInput, type ChatWeekPlanDay } from "@/lib/ai/chat-context";
 import { buildChatSystemPrompt, parseChatResponse, type ChatAction } from "@/lib/ai/chat-prompt";
 import { refineWeekPlanForUser } from "@/lib/coach/week-plan-refine";
@@ -209,7 +209,7 @@ export async function POST(req: Request) {
 
   let result;
   try {
-    result = await completeWithFallback(aiMessages, 1800);
+    result = await completeWithSearch(aiMessages, 1800);
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: errMsg }, { status: 502 });

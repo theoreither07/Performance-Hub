@@ -20,18 +20,14 @@ import { addDays, format, parseISO, startOfWeek, endOfWeek } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
 import {
   ArrowLeft, Calendar as CalendarIcon, CalendarCheck, ChevronDown, Dumbbell, Footprints,
-  Loader2, Mountain, Sparkles, Wand2, MapPin, AlertTriangle, MessageSquare, Send,
+  Loader2, Mountain, Sparkles, Wand2, MapPin, AlertTriangle, MessageSquare, Send, Trash2,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScheduleTrainingsCard } from "@/components/health/schedule-trainings-card";
+import { CalendarEventEditDialog } from "@/components/calendar/edit-event-dialog";
 import { cn } from "@/lib/utils/cn";
-
-interface CalendarEvent {
-  id: string; title: string;
-  start: string; end: string;
-  allDay: boolean;
-  accountKind: "PRIVATE" | "BUSINESS";
-  location?: string;
-}
+import type { CalendarEvent } from "@/types/domain";
 
 interface ProposedSession {
   start: string; // HH:mm
@@ -269,6 +265,98 @@ export default function WochenplanPage() {
     },
   });
 
+  // Session per Drag im Tag verschieben (z.B. 17:00 → 12:00). Aktualisiert
+  // proposedSlots; bei applied-Plan wandert der Google-Kalender-Termin mit.
+  const [moveMsg, setMoveMsg] = React.useState<string | null>(null);
+  const moveSession = useMutation({
+    mutationFn: async (args: { date: string; sessionIndex: number; newStart: string; toDate?: string }) => {
+      const res = await fetch("/api/coach/week-plan/move", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ weekStart: weekStartKey, ...args }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "Verschieben fehlgeschlagen");
+      return data as { start: string; end: string; calendarMoved: boolean; warnings: string[] };
+    },
+    onSuccess: (r) => {
+      setMoveMsg(
+        r.warnings?.length
+          ? r.warnings.join(" ")
+          : `Verschoben auf ${r.start}–${r.end}${r.calendarMoved ? " — Kalender-Termin aktualisiert" : ""}.`,
+      );
+      qc.invalidateQueries({ queryKey: ["week-plan-draft"] });
+      qc.invalidateQueries({ queryKey: ["calendar-range"] });
+    },
+    onError: (e) => {
+      setMoveMsg((e as Error).message);
+      qc.invalidateQueries({ queryKey: ["week-plan-draft"] });
+    },
+  });
+
+  // Bearbeiten (Titel/Start/Dauer), Loeschen und Neu-Anlegen einer Session.
+  const [editTarget, setEditTarget] = React.useState<{ date: string; sessionIndex: number; session: ProposedSession } | null>(null);
+  const [addTarget, setAddTarget] = React.useState<{ date: string; start: string } | null>(null);
+  // Bearbeiten eines echten Google-Kalender-Events (auch coach-/Reclaim-Termine).
+  const [calEditTarget, setCalEditTarget] = React.useState<CalendarEvent | null>(null);
+
+  const invalidatePlan = React.useCallback(() => {
+    qc.invalidateQueries({ queryKey: ["week-plan-draft"] });
+    qc.invalidateQueries({ queryKey: ["calendar-range"] });
+  }, [qc]);
+
+  const editSession = useMutation({
+    mutationFn: async (args: { date: string; sessionIndex: number; title?: string; start?: string; durationMin?: number }) => {
+      const res = await fetch("/api/coach/week-plan/edit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ weekStart: weekStartKey, ...args }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "Bearbeiten fehlgeschlagen");
+      return data as { warnings: string[] };
+    },
+    onSuccess: (r) => { setMoveMsg(r.warnings?.length ? r.warnings.join(" ") : "Training aktualisiert."); setEditTarget(null); invalidatePlan(); },
+    onError: (e) => setMoveMsg((e as Error).message),
+  });
+
+  const deleteSession = useMutation({
+    mutationFn: async (args: { date: string; sessionIndex: number }) => {
+      const res = await fetch("/api/coach/week-plan/delete", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ weekStart: weekStartKey, ...args }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "Loeschen fehlgeschlagen");
+      return data as { warnings: string[] };
+    },
+    onSuccess: (r) => { setMoveMsg(r.warnings?.length ? r.warnings.join(" ") : "Training gelöscht."); setEditTarget(null); invalidatePlan(); },
+    onError: (e) => setMoveMsg((e as Error).message),
+  });
+
+  const addSession = useMutation({
+    mutationFn: async (args: { date: string; start: string; durationMin: number; title: string; type: string }) => {
+      const res = await fetch("/api/coach/week-plan/add", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ weekStart: weekStartKey, ...args }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data?.error === "string" ? data.error : "Anlegen fehlgeschlagen");
+      return data as { applied: boolean; calendarAdded: boolean; warnings: string[] };
+    },
+    onSuccess: (r) => {
+      setMoveMsg(
+        r.warnings?.length ? r.warnings.join(" ")
+        : r.calendarAdded ? "Training angelegt — auch im Kalender."
+        : "Training angelegt (im Entwurf — mit „In Kalender übertragen“ festschreiben).",
+      );
+      setAddTarget(null); invalidatePlan();
+    },
+    onError: (e) => setMoveMsg((e as Error).message),
+  });
+
   // Letzte 8 Nachrichten anzeigen, chronologisch
   const recentMsgs = (chatQ.data?.messages ?? []).slice(-8);
   // Letzte User-Nachrichten als Konsens-Text (fuer expliziten Refine)
@@ -338,6 +426,23 @@ export default function WochenplanPage() {
     : "64px minmax(0, 1fr)";
   const gridMinWidth = viewMode === "week" ? "920px" : "100%";
 
+  // Aus einer Cursor-Position (beim Drag) den Ziel-Tag + Startzeit ableiten.
+  // Erste Spalte ist die 64px-Stundenachse, danach gleich breite Tages-Spalten.
+  const gridBodyRef = React.useRef<HTMLDivElement>(null);
+  const AXIS_PX = 64;
+  const resolveGridPos = React.useCallback((clientX: number, clientY: number) => {
+    const el = gridBodyRef.current;
+    if (!el || days.length === 0) return null;
+    const r = el.getBoundingClientRect();
+    const colW = (r.width - AXIS_PX) / days.length;
+    let idx = Math.floor((clientX - r.left - AXIS_PX) / colW);
+    idx = Math.max(0, Math.min(days.length - 1, idx));
+    const day = days[idx];
+    const y = clientY - r.top;
+    const startMin = Math.round((HOUR_START * 60 + (y / ROW_HEIGHT_PX) * 60) / 15) * 15;
+    return { dateKey: day.key, startMin, label: `${day.dow} ${format(day.date, "d.", { locale: de })}` };
+  }, [days]);
+
   return (
     <div className="flex flex-col gap-4 sm:gap-6 pb-24 sm:pb-0">
       <div className="order-1 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
@@ -388,6 +493,11 @@ export default function WochenplanPage() {
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Trainings-Einplanung — User-Liste rein, KI verteilt + traegt in Kalender ein */}
+      <div className="order-2">
+        <ScheduleTrainingsCard weekStartKey={weekStartKey} />
       </div>
 
       {/* 7-Tage-Snapshot — order-2: direkt unter Header. Eine-Zeile-Übersicht der Woche.
@@ -684,6 +794,11 @@ export default function WochenplanPage() {
           )}
         </CardHeader>
         <CardContent className="p-0">
+          {moveMsg && (
+            <p className="px-4 py-1.5 text-[11px] text-muted-foreground border-b border-border/40">
+              {moveSession.isPending ? "Verschiebe…" : moveMsg}
+            </p>
+          )}
           <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
             <div className="px-3 pb-4" style={{ minWidth: gridMinWidth }}>
               {/* Tages-Header */}
@@ -734,7 +849,7 @@ export default function WochenplanPage() {
               )}
 
               {/* Time-Grid */}
-              <div className="grid relative" style={{ gridTemplateColumns: gridCols, height: `${TOTAL_HEIGHT}px` }}>
+              <div ref={gridBodyRef} className="grid relative" style={{ gridTemplateColumns: gridCols, height: `${TOTAL_HEIGHT}px` }}>
                 {/* Stundenleiste */}
                 <div className="relative">
                   {Array.from({ length: HOUR_END - HOUR_START + 1 }, (_, i) => HOUR_START + i).map((h) => (
@@ -755,6 +870,15 @@ export default function WochenplanPage() {
                     dateKey={d.key}
                     events={(eventsByDate[d.key] ?? []).filter((e) => !e.allDay)}
                     sessions={sessionsByDate[d.key]?.sessions ?? []}
+                    onMoveSession={
+                      moveSession.isPending
+                        ? undefined
+                        : (sessionIndex, toDate, newStart) => moveSession.mutate({ date: d.key, sessionIndex, newStart, toDate })
+                    }
+                    resolvePos={resolveGridPos}
+                    onEditSession={(sessionIndex, session) => setEditTarget({ date: d.key, sessionIndex, session })}
+                    onCreateAt={(start) => setAddTarget({ date: d.key, start })}
+                    onEditEvent={(ev) => setCalEditTarget(ev)}
                   />
                 ))}
               </div>
@@ -894,7 +1018,208 @@ export default function WochenplanPage() {
           </Button>
         )}
       </div>
+
+      {/* Session bearbeiten / löschen */}
+      <EditSessionDialog
+        target={editTarget}
+        onClose={() => setEditTarget(null)}
+        onSave={(args) => editSession.mutate(args)}
+        onDelete={(args) => deleteSession.mutate(args)}
+        saving={editSession.isPending}
+        deleting={deleteSession.isPending}
+      />
+
+      {/* Training per Grid-Klick anlegen */}
+      <AddSessionDialog
+        target={addTarget}
+        onClose={() => setAddTarget(null)}
+        onCreate={(args) => addSession.mutate(args)}
+        saving={addSession.isPending}
+      />
+
+      {/* Echten Kalender-Termin (auch coach-/Reclaim-Events) bearbeiten/löschen */}
+      <CalendarEventEditDialog ev={calEditTarget} onClose={() => setCalEditTarget(null)} />
     </div>
+  );
+}
+
+// Wandelt eine Startzeit + Dauer-Auswahl in eine Session-Dauer in Minuten um.
+const DURATION_OPTIONS = [15, 30, 45, 60, 75, 90, 120, 150, 180];
+const durOf = (s: ProposedSession) => {
+  const d = hmToMinutes(s.end) - hmToMinutes(s.start);
+  return d > 0 ? d : 60;
+};
+
+function EditSessionDialog({
+  target, onClose, onSave, onDelete, saving, deleting,
+}: {
+  target: { date: string; sessionIndex: number; session: ProposedSession } | null;
+  onClose: () => void;
+  onSave: (args: { date: string; sessionIndex: number; title: string; start: string; durationMin: number }) => void;
+  onDelete: (args: { date: string; sessionIndex: number }) => void;
+  saving: boolean;
+  deleting: boolean;
+}) {
+  const [title, setTitle] = React.useState("");
+  const [start, setStart] = React.useState("");
+  const [durationMin, setDurationMin] = React.useState(60);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  React.useEffect(() => {
+    if (target) {
+      setTitle(target.session.title);
+      setStart(target.session.start);
+      setDurationMin(durOf(target.session));
+      setConfirmDelete(false);
+    }
+  }, [target]);
+
+  const busy = saving || deleting;
+  const dateLabel = target ? format(parseISO(target.date), "EEEE, d. MMM", { locale: de }) : "";
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Training bearbeiten</DialogTitle>
+          <DialogDescription>{dateLabel}</DialogDescription>
+        </DialogHeader>
+        {target && (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Name</label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z.B. Push-Training" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Beginn</label>
+                <Input type="time" step={300} value={start} onChange={(e) => setStart(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Dauer</label>
+                <select
+                  value={durationMin}
+                  onChange={(e) => setDurationMin(Number(e.target.value))}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {(DURATION_OPTIONS.includes(durationMin) ? DURATION_OPTIONS : [durationMin, ...DURATION_OPTIONS].sort((a, b) => a - b)).map((m) => (
+                    <option key={m} value={m}>{m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2">
+              {confirmDelete ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="destructive" size="sm" disabled={busy}
+                    onClick={() => onDelete({ date: target.date, sessionIndex: target.sessionIndex })}
+                  >
+                    {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Wirklich löschen"}
+                  </Button>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmDelete(false)}>Abbrechen</Button>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => setConfirmDelete(true)}>
+                  <Trash2 className="h-4 w-4 mr-1.5" /> Löschen
+                </Button>
+              )}
+              <Button
+                size="sm" disabled={busy || !title.trim() || !start}
+                onClick={() => onSave({ date: target.date, sessionIndex: target.sessionIndex, title: title.trim(), start, durationMin })}
+              >
+                {saving ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Speichere...</> : "Speichern"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddSessionDialog({
+  target, onClose, onCreate, saving,
+}: {
+  target: { date: string; start: string } | null;
+  onClose: () => void;
+  onCreate: (args: { date: string; start: string; durationMin: number; title: string; type: string }) => void;
+  saving: boolean;
+}) {
+  const [title, setTitle] = React.useState("");
+  const [start, setStart] = React.useState("");
+  const [durationMin, setDurationMin] = React.useState(60);
+  const [type, setType] = React.useState("cardio");
+
+  React.useEffect(() => {
+    if (target) {
+      setTitle("");
+      setStart(target.start);
+      setDurationMin(60);
+      setType("cardio");
+    }
+  }, [target]);
+
+  const dateLabel = target ? format(parseISO(target.date), "EEEE, d. MMM", { locale: de }) : "";
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Training eintragen</DialogTitle>
+          <DialogDescription>{dateLabel}{target ? ` · ab ${target.start}` : ""}</DialogDescription>
+        </DialogHeader>
+        {target && (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Name</label>
+              <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z.B. Laufen locker" />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Art</label>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="strength">Kraft</option>
+                <option value="cardio">Cardio / Lauf</option>
+                <option value="long_cardio">Lange Ausdauer</option>
+                <option value="mobility">Mobility / Dehnen</option>
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Beginn</label>
+                <Input type="time" step={300} value={start} onChange={(e) => setStart(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Dauer</label>
+                <select
+                  value={durationMin}
+                  onChange={(e) => setDurationMin(Number(e.target.value))}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {DURATION_OPTIONS.map((m) => (
+                    <option key={m} value={m}>{m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button variant="ghost" size="sm" disabled={saving} onClick={onClose}>Abbrechen</Button>
+              <Button
+                size="sm" disabled={saving || !title.trim() || !start}
+                onClick={() => onCreate({ date: target.date, start, durationMin, title: title.trim(), type })}
+              >
+                {saving ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Lege an...</> : "Eintragen"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -902,11 +1227,31 @@ function DayColumn({
   dateKey,
   events,
   sessions,
+  onMoveSession,
+  resolvePos,
+  onEditSession,
+  onCreateAt,
+  onEditEvent,
 }: {
   dateKey: string;
   events: CalendarEvent[];
   sessions: ProposedSession[];
+  onMoveSession?: (sessionIndex: number, toDate: string, newStart: string) => void;
+  resolvePos?: (clientX: number, clientY: number) => { dateKey: string; startMin: number; label: string } | null;
+  onEditSession?: (sessionIndex: number, session: ProposedSession) => void;
+  onCreateAt?: (start: string) => void;
+  onEditEvent?: (ev: CalendarEvent) => void;
 }) {
+  // Klick auf freie Fläche → Startzeit aus Y-Position ableiten (15-Min-Raster).
+  const handleBackgroundClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!onCreateAt) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const rawMin = HOUR_START * 60 + (y / ROW_HEIGHT_PX) * 60;
+    const snapped = Math.round(rawMin / 15) * 15;
+    const clamped = Math.min(23 * 60 + 45, Math.max(HOUR_START * 60, snapped));
+    onCreateAt(minutesToHm(clamped));
+  };
   // Helper: Zeitfenster in Minuten
   const eventRange = (e: CalendarEvent) => ({
     start: isoToHourFloat(e.start) * 60,
@@ -934,6 +1279,15 @@ function DayColumn({
           style={{ top: `${i * ROW_HEIGHT_PX}px`, height: `${ROW_HEIGHT_PX}px` }}
         />
       ))}
+      {/* Klick-Ebene: freie Fläche anklicken → neues Training an dieser Uhrzeit.
+          Liegt über den Trennern, aber unter Events/Sessions (spätere DOM-Knoten). */}
+      {onCreateAt && (
+        <div
+          className="absolute inset-0 cursor-copy"
+          onClick={handleBackgroundClick}
+          title="Klicken, um hier ein Training einzutragen"
+        />
+      )}
       {/* Events */}
       {events.map((e) => {
         const top = Math.max(0, (isoToHourFloat(e.start) - HOUR_START) * ROW_HEIGHT_PX);
@@ -945,17 +1299,20 @@ function DayColumn({
         const pos = hasOverlap
           ? { left: "2px", width: "calc(50% - 4px)" }
           : { left: "2px", right: "2px" };
+        const canEdit = Boolean(onEditEvent && e.writable && e.googleEventId && !e.recurring);
         return (
           <div
             key={e.id}
+            onClick={canEdit ? (ce) => { ce.stopPropagation(); onEditEvent!(e); } : undefined}
             className={cn(
-              "absolute rounded px-1.5 py-1 text-[10px] overflow-hidden",
+              "absolute rounded px-1.5 py-1 text-[10px] overflow-hidden z-10",
               e.accountKind === "BUSINESS"
                 ? "bg-blue-500/20 border border-blue-500/40 text-blue-100"
-                : "bg-violet-500/20 border border-violet-500/40 text-violet-100"
+                : "bg-violet-500/20 border border-violet-500/40 text-violet-100",
+              canEdit ? "cursor-pointer hover:brightness-125" : "",
             )}
             style={{ top: `${top}px`, height: `${Math.max(20, height)}px`, ...pos }}
-            title={`${e.title}${e.location ? ` @ ${e.location}` : ""}`}
+            title={canEdit ? `${e.title} — klicken zum Bearbeiten/Löschen` : `${e.title}${e.location ? ` @ ${e.location}` : ""}`}
           >
             <p className="font-medium truncate leading-tight">{e.title}</p>
             <p className="text-[9px] opacity-80 truncate">
@@ -979,7 +1336,19 @@ function DayColumn({
           <ProposedSlot
             key={`${dateKey}-${i}`}
             session={s}
+            dateKey={dateKey}
             style={{ top: `${top}px`, height: `${height}px`, ...pos }}
+            resolvePos={resolvePos}
+            onMove={
+              onMoveSession && s.type !== "rest"
+                ? (toDate, newStart) => onMoveSession(i, toDate, newStart)
+                : undefined
+            }
+            onEdit={
+              onEditSession && s.type !== "rest"
+                ? () => onEditSession(i, s)
+                : undefined
+            }
           />
         );
       })}
@@ -1013,7 +1382,24 @@ const SESSION_TYPE_STYLES: Record<string, { bg: string; border: string; icon: Re
   },
 };
 
-function ProposedSlot({ session, style }: { session: ProposedSession; style: React.CSSProperties }) {
+const minutesToHm = (m: number) =>
+  `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m) % 60).padStart(2, "0")}`;
+
+function ProposedSlot({
+  session,
+  dateKey,
+  style,
+  onMove,
+  resolvePos,
+  onEdit,
+}: {
+  session: ProposedSession;
+  dateKey: string;
+  style: React.CSSProperties;
+  onMove?: (toDate: string, newStart: string) => void;
+  resolvePos?: (clientX: number, clientY: number) => { dateKey: string; startMin: number; label: string } | null;
+  onEdit?: () => void;
+}) {
   const typeStyle = SESSION_TYPE_STYLES[session.type] ?? {
     bg: "bg-primary/25 hover:bg-primary/35",
     border: "border-2 border-primary/70 shadow-sm shadow-primary/20",
@@ -1044,6 +1430,54 @@ function ProposedSlot({ session, style }: { session: ProposedSession; style: Rea
     else showTip();
   }, [tipPos, hideTip, showTip]);
 
+  // --- Drag-Verschieben: Zeit (vertikal) UND Tag (horizontal) via Cursor-Position ---
+  const startMin = hmToMinutes(session.start);
+  const durMin = Math.max(15, hmToMinutes(session.end) - startMin || 60);
+  const dragRef = React.useRef<{ pointerId: number; originX: number; originY: number; active: boolean } | null>(null);
+  const suppressClick = React.useRef(false);
+  // Ziel beim Ziehen: Tag + Startminute + Label + Cursor-Position (fuer den Ghost).
+  const [drag, setDrag] = React.useState<{ dateKey: string; startMin: number; label: string; x: number; y: number } | null>(null);
+
+  const clampStart = React.useCallback((m: number) => {
+    const lo = HOUR_START * 60;
+    const hi = HOUR_END * 60 - durMin;
+    return Math.min(hi, Math.max(lo, m));
+  }, [durMin]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!onMove || (e.pointerType === "mouse" && e.button !== 0)) return;
+    dragRef.current = { pointerId: e.pointerId, originX: e.clientX, originY: e.clientY, active: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!d.active && (Math.abs(e.clientX - d.originX) > 5 || Math.abs(e.clientY - d.originY) > 5)) {
+      d.active = true;
+      hideTip();
+    }
+    if (d.active) {
+      const p = resolvePos?.(e.clientX, e.clientY);
+      if (p) setDrag({ dateKey: p.dateKey, startMin: clampStart(p.startMin), label: p.label, x: e.clientX, y: e.clientY });
+    }
+  };
+  const finishDrag = (commit: boolean) => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    if (d?.active) {
+      suppressClick.current = true;
+      window.setTimeout(() => { suppressClick.current = false; }, 50);
+      if (commit && drag && onMove && (drag.dateKey !== dateKey || drag.startMin !== startMin)) {
+        onMove(drag.dateKey, minutesToHm(drag.startMin));
+      }
+    }
+    setDrag(null);
+  };
+
+  const dragging = drag !== null;
+  const displayStart = session.start;
+  const displayEnd = session.end;
+
   return (
     <>
       <div
@@ -1052,25 +1486,59 @@ function ProposedSlot({ session, style }: { session: ProposedSession; style: Rea
         onMouseLeave={hideTip}
         onFocus={showTip}
         onBlur={hideTip}
-        onClick={(e) => { e.stopPropagation(); toggleTip(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (suppressClick.current) return; // Drop war ein Drag, kein Klick
+          if (onEdit) { hideTip(); onEdit(); }
+          else toggleTip();
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={() => finishDrag(true)}
+        onPointerCancel={() => finishDrag(false)}
         tabIndex={0}
         className={cn(
-          "absolute rounded-md px-1.5 py-1 text-[10px] cursor-pointer transition-all z-10 text-foreground",
+          "absolute rounded-md px-1.5 py-1 text-[10px] z-10 text-foreground",
+          onMove ? "cursor-grab" : "cursor-pointer",
+          dragging ? "opacity-40 cursor-grabbing" : "transition-all",
           typeStyle.bg,
           typeStyle.border,
         )}
-        style={style}
+        style={{
+          ...style,
+          // touch-action none: Touch-Drag verschiebt die Session statt die Seite zu scrollen
+          touchAction: onMove ? "none" : undefined,
+        }}
+        title={onEdit ? "Klicken zum Bearbeiten · Ziehen zum Verschieben" : onMove ? "Ziehen zum Verschieben" : undefined}
       >
         <div className="flex items-center gap-1">
           <Icon className="h-3 w-3 shrink-0" />
           <p className="font-semibold truncate">{session.title}</p>
         </div>
-        <p className="text-[9px] opacity-80 truncate">
-          {session.start}–{session.end}
+        <p className={cn("text-[9px] truncate opacity-80")}>
+          {displayStart}–{displayEnd}
           {session.cardio?.distanceKm ? ` · ${session.cardio.distanceKm}km` : ""}
           {session.cardio?.zone ? ` · ${session.cardio.zone}` : ""}
         </p>
       </div>
+
+      {/* Drag-Ghost: folgt dem Cursor und zeigt Ziel-Tag + Zeit */}
+      {drag && typeof document !== "undefined" && createPortal(
+        <div
+          style={{ position: "fixed", left: drag.x + 12, top: drag.y + 12, zIndex: 2147483001, pointerEvents: "none" }}
+          className={cn("rounded-md px-2 py-1 text-[11px] font-medium shadow-xl border text-foreground", typeStyle.bg, typeStyle.border)}
+        >
+          <div className="flex items-center gap-1.5">
+            <Icon className="h-3 w-3 shrink-0" />
+            <span className="truncate max-w-[160px]">{session.title}</span>
+          </div>
+          <div className="text-[10px] font-semibold text-primary tabular-nums">
+            {drag.label} · {minutesToHm(drag.startMin)}–{minutesToHm(drag.startMin + durMin)}
+          </div>
+        </div>,
+        document.body,
+      )}
+
       {tipPos && typeof document !== "undefined" && createPortal(
         <div
           style={{

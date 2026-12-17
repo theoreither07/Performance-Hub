@@ -1,6 +1,22 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+
+// „Messinstrument“-Typografie: Plex Sans fuer UI, Plex Mono fuer Messwerte
+// (.font-data). Self-hosted via next/font — kein Google-CDN zur Laufzeit.
+const plexSans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "Personal Dashboard";
 
@@ -12,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
+  themeColor: "#0D0D0C",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -21,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className="dark" suppressHydrationWarning>
+    <html lang="de" className={`dark ${plexSans.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />

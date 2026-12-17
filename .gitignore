@@ -19,6 +19,8 @@ dist/
 mfp-sync/cookies.txt
 mfp-sync/*cookies*.txt
 mfp-sync/sync-run*.log
+# Persistentes, eingeloggtes Chrome-Profil des Puppeteer-Session-Keepers (enthaelt Tokens)
+mfp-sync/.chrome-profile/
 garmin-sync/sync-run*.log
 garmin-sync/garmin-sync/
 
@@ -62,3 +64,4 @@ docs/
 deploy/
 docker-compose.vps.yml
 ERSTE_SCHRITTE.md
+mfp-sync/diagnose-profile.png

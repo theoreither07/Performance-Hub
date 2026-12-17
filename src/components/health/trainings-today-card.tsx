@@ -362,6 +362,9 @@ interface SessionFeedback {
   headline: string;
   bullets: string[];
   nextSetup: string;
+  executionScore?: number | null;
+  planAdherence?: string | null;
+  benefit?: string | null;
 }
 
 interface WorkoutOption {
@@ -688,6 +691,38 @@ function SessionCard({
               <Sparkles className="h-3.5 w-3.5 text-emerald-300 shrink-0 mt-0.5" />
               <p className="text-sm font-semibold text-emerald-100 leading-snug">{feedback.headline}</p>
             </div>
+            {(feedback.executionScore != null || feedback.benefit || feedback.planAdherence) && (
+              <div className="flex flex-wrap items-center gap-2 ml-5">
+                {feedback.executionScore != null && (
+                  <div className="flex items-center gap-1.5">
+                    <span className={cn(
+                      "font-data text-lg font-bold tabular-nums leading-none",
+                      feedback.executionScore >= 80 ? "text-emerald-300" : feedback.executionScore >= 50 ? "text-amber-300" : "text-red-300",
+                    )}>{feedback.executionScore}</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground leading-tight">Durchführungs-<br />score /100</span>
+                  </div>
+                )}
+                {feedback.planAdherence && (
+                  <span className={cn(
+                    "text-[10px] font-medium rounded-full px-2 py-0.5 border",
+                    feedback.planAdherence === "matched" ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
+                      : feedback.planAdherence === "partial" ? "bg-amber-500/15 border-amber-500/40 text-amber-200"
+                      : feedback.planAdherence === "different" ? "bg-red-500/15 border-red-500/40 text-red-200"
+                      : "bg-muted/40 border-border text-muted-foreground",
+                  )}>
+                    {feedback.planAdherence === "matched" ? "Wie geplant"
+                      : feedback.planAdherence === "partial" ? "Teilweise wie geplant"
+                      : feedback.planAdherence === "different" ? "Andere Einheit"
+                      : "Ohne Tracker"}
+                  </span>
+                )}
+                {feedback.benefit && (
+                  <span className="text-[10px] font-medium rounded-full px-2 py-0.5 border bg-sky-500/15 border-sky-500/40 text-sky-200">
+                    {feedback.benefit}
+                  </span>
+                )}
+              </div>
+            )}
             {feedback.bullets.length > 0 && (
               <ul className="space-y-1 ml-5">
                 {feedback.bullets.map((b, i) => (

@@ -60,7 +60,7 @@ export function HabitsWidget() {
       </CardHeader>
       <CardContent className="space-y-1">
         {habits.map((h) => {
-          const color = h.color ?? "#AAFF00";
+          const color = h.color ?? "#8EC9AB";
           return (
             <div key={h.id} className="flex items-center gap-3 py-1.5">
               <TodoCheckbox

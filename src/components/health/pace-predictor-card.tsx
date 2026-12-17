@@ -6,10 +6,11 @@
  * Aus den letzten 21 Tagen Lauf-Workouts:
  *   - Aktuelle Z2-Pace (avgHr unter 81% MaxHr) — mit Trend +/−
  *   - Geschätzte Threshold-Pace (avgHr 87-92% MaxHr)
+ *   - VO2max-Pace (Intervall-Zieltempo): bevorzugt avg Pace der Z5-Sessions;
+ *     sonst aus Garmin-VO2max via Laufoekonomie-Naeherung (VO2 ≈ 3.5 × km/h,
+ *     Léger) → vVO2max; sonst Threshold × 0.93. Intervalle laufen bei
+ *     95-100% vVO2max (3-5min Reps).
  *   - Bei aktivem race-Goal: hochgerechnete Race-Time (linear extrapoliert auf Distanz)
- *
- * Da der User aktuell kein Race im Goal hat, zeigen wir die Zonen-Paces ohne Race-Prediction.
- * Sobald ein Race-LongTermGoal aktiv ist, kommt unten ein Race-Forecast-Block dazu.
  */
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -75,6 +76,15 @@ export function PacePredictorCard() {
     },
     staleTime: 5 * 60_000,
   });
+  const metricsQ = useQuery<{ metrics: Record<string, { date: string; value: number }[]> }>({
+    queryKey: ["health-metrics-60"],
+    queryFn: async () => {
+      const res = await fetch("/api/health/metrics?days=60");
+      if (!res.ok) throw new Error("m");
+      return res.json();
+    },
+    staleTime: 10 * 60_000,
+  });
 
   const maxHr = profileQ.data?.maxHr ?? 190;
   const runs = (workoutsQ.data?.workouts ?? []).filter((w) => w.type === "running" && (w.distanceM ?? 0) > 1500 && w.durationSec > 600 && w.avgHr !== null);
@@ -104,6 +114,19 @@ export function PacePredictorCard() {
   });
   const thresholdPace = avgPace(tempoRuns);
 
+  // VO2max-Pace (Intervall-Zieltempo): Prioritaet Z5-Sessions > Garmin-VO2max > Threshold-Ableitung
+  const z5Runs = runs.filter((w) => classifyZone(w.avgHr, maxHr) === "Z5");
+  const z5Pace = avgPace(z5Runs);
+  const vo2maxSeries = metricsQ.data?.metrics?.vo2max ?? [];
+  const vo2maxValue = vo2maxSeries.length ? vo2maxSeries[vo2maxSeries.length - 1].value : null;
+  // Laufoekonomie-Naeherung (Léger): VO2 [ml/kg/min] ≈ 3.5 × v [km/h] → vVO2max-Pace in s/km
+  const vo2maxPaceFromMetric = vo2maxValue && vo2maxValue > 20 ? 3600 / (vo2maxValue / 3.5) : null;
+  const vo2maxPace = z5Pace ?? vo2maxPaceFromMetric ?? (thresholdPace !== null ? thresholdPace * 0.93 : null);
+  const vo2maxSource = z5Pace !== null ? `avg Z5 · ${z5Runs.length} Sessions`
+    : vo2maxPaceFromMetric !== null ? `aus VO2max ${vo2maxValue?.toFixed(0)}`
+    : thresholdPace !== null ? "≈ Threshold − 7%"
+    : "";
+
   // Race-Forecast (falls aktives race-Goal)
   const raceGoal = (goalsQ.data?.goals ?? []).find((g) => g.type === "race");
   let raceForecast: { distanceKm: number; minutes: number; goalMinutes: number; gap: number } | null = null;
@@ -130,7 +153,7 @@ export function PacePredictorCard() {
           <span className="text-[10px] text-muted-foreground">Letzte 21d · {runs.length} Läufe</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div className="rounded-lg bg-muted/30 p-3 space-y-0.5">
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Z2-Pace</p>
             <p className="text-base font-bold tabular-nums">
@@ -153,6 +176,15 @@ export function PacePredictorCard() {
             </p>
             <p className="text-[10px] text-muted-foreground">
               avg Z3/Z4 · {tempoRuns.length} Sessions
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/30 p-3 space-y-0.5 col-span-2 sm:col-span-1">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">VO2max-Pace</p>
+            <p className="text-base font-bold tabular-nums">
+              {vo2maxPace !== null ? paceFmt(vo2maxPace) : "—"}
+            </p>
+            <p className="text-[10px] text-muted-foreground">
+              {vo2maxPace !== null ? `${vo2maxSource} · 3-5min Reps` : "Zu wenig Daten"}
             </p>
           </div>
         </div>

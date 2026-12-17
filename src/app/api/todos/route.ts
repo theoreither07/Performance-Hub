@@ -4,6 +4,7 @@
  * Server-Side ein einfaches Listing.
  */
 import { NextResponse } from "next/server";
+import { TaskStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
 
@@ -15,10 +16,13 @@ export async function GET(req: Request) {
   const status = searchParams.get("status") ?? "open";
   const limit = Math.min(100, Math.max(1, Number(searchParams.get("limit") ?? "50")));
 
+  // HINWEIS: Todo hat KEIN deletedAt (kein Soft-Delete) — ein frueherer Filter
+  // darauf liess jede Abfrage mit PrismaClientValidationError durchfallen.
   const where = {
     userId: user.id,
-    deletedAt: null,
-    ...(status === "open" ? { completedAt: null } : {}),
+    ...(status === "open"
+      ? { completedAt: null, status: { notIn: [TaskStatus.DONE, TaskStatus.CANCELLED] } }
+      : {}),
   };
 
   const todos = await prisma.todo.findMany({

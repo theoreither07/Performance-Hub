@@ -14,8 +14,10 @@ export function SignInForm() {
   return (
     <Card>
       <CardHeader className="text-center">
-        <div className="mx-auto h-12 w-12 rounded-lg bg-brand-lime flex items-center justify-center mb-3">
-          <span className="font-black text-xl text-brand-black">S</span>
+        <div className="mx-auto h-12 w-12 rounded-md border border-primary/40 bg-primary/10 flex items-center justify-center mb-3">
+          <span className="font-data text-xl font-semibold text-primary">
+            {(process.env.NEXT_PUBLIC_USER_NAME?.trim()?.[0] ?? "D").toUpperCase()}
+          </span>
         </div>
         <CardTitle>{process.env.NEXT_PUBLIC_APP_NAME ?? "Personal Dashboard"}</CardTitle>
         <CardDescription>

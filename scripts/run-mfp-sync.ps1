@@ -1,7 +1,17 @@
-# Wrapper fuer den Windows Task Scheduler: laedt .env, ruft mfp-sync/sync.py auf, loggt nach scripts/logs/.
-# Hinweis: mfp-sync/cookies.txt laeuft alle paar Wochen ab -> dann schlaegt dieser Task fehl,
-# bis die Datei manuell neu exportiert wird (siehe CLAUDE.md).
+# Wrapper fuer den Windows Task Scheduler: laedt .env, refresht die MFP-Session
+# via Puppeteer (mfp-sync/refresh-cookies.js) und ruft dann mfp-sync/sync.py auf.
+# Loggt nach scripts/logs/mfp-sync.log.
+#
+# Session-Handling: Das persistente Chrome-Profil (mfp-sync/.chrome-profile) bleibt
+# dauerhaft eingeloggt und exportiert vor jedem Lauf frische Cookies. Ein manueller
+# Cookie-Export ist nur noch noetig, wenn das Profil selbst ausloggt -> dann steht
+# im Log "npm run login" (einmalig interaktiv ausfuehren, siehe CLAUDE.md).
 $ErrorActionPreference = "Continue"
+# Konsolenfenster dieses Task-Prozesses sofort verstecken, damit nichts aufpoppt.
+try {
+    $__h = Add-Type -Name Win -Namespace HideConsole -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);'
+    $null = $__h::ShowWindow($__h::GetConsoleWindow(), 0)
+} catch { }
 $root = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $root ".env"
 $logDir = Join-Path $root "scripts\logs"
@@ -21,6 +31,29 @@ $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $logFile -Value "`n=== $timestamp ===" -Encoding utf8
 $env:PYTHONIOENCODING = "utf-8"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Schritt 1: Session-Refresh via seed-cookies.js (Puppeteer, headless).
+# Robuster als refresh-cookies.js: setzt die Cookies bei JEDEM Lauf frisch aus
+# cookies.txt in den Browser (unabhaengig von der Profil-Persistenz), passiert
+# Cloudflare und schreibt frische Cookies (inkl. rotiertem cf_clearance +
+# Session-Token) zurueck. Solange der Task oefter laeuft als die Session
+# ablaeuft, haelt sich MFP damit selbst am Leben.
+# NIE abbrechen: schlaegt der Refresh fehl, laeuft sync.py trotzdem mit der
+# letzten gueltigen cookies.txt (und loggt den Login-Fehler falls sie abgelaufen ist).
+try {
+    $refreshOutput = node seed-cookies.js 2>&1 | Out-String
+    $refreshExit = $LASTEXITCODE
+} catch {
+    $refreshOutput = "Wrapper-Fehler (seed): $_"
+    $refreshExit = 1
+}
+Add-Content -Path $logFile -Value $refreshOutput -Encoding utf8
+
+if ($refreshExit -ne 0) {
+    Add-Content -Path $logFile -Value "WARNUNG: Cookie-Seed/Refresh fehlgeschlagen (Exit $refreshExit) - Sync laeuft mit bestehender cookies.txt. Falls die Session endgueltig abgelaufen ist: cookies.txt neu aus dem Browser exportieren (nur myfitnesspal.com noetig)." -Encoding utf8
+}
+
+# Schritt 2: eigentlicher Sync (Python, schreibt NutritionLog/MfpSyncRun).
 try {
     $output = python sync.py --days 3 2>&1 | Out-String
 } catch {

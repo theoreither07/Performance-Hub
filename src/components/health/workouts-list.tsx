@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Activity, Bike, Dumbbell, Footprints, Mountain, Waves, ChevronDown, MessageSquare, Check } from "lucide-react";
+import { Activity, Bike, Dumbbell, Footprints, Mountain, Waves, ChevronDown, MessageSquare, Check, BarChart3 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
 import { cn } from "@/lib/utils/cn";
@@ -38,6 +39,9 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   swimming: Waves,
   hiking: Mountain,
   rowing: Activity,
+  boxing: Activity,
+  breathwork: Activity,
+  jump: Activity,
   other: Activity,
 };
 
@@ -49,6 +53,9 @@ const TYPE_LABEL: Record<string, string> = {
   swimming: "Schwimmen",
   hiking: "Wandern",
   rowing: "Rudern",
+  boxing: "Boxen",
+  breathwork: "Atemübung",
+  jump: "Sprungtraining",
   other: "Sonstiges",
 };
 
@@ -210,6 +217,12 @@ function WorkoutFeedback({ workout: w }: { workout: Workout }) {
 
   return (
     <div className="px-3 pb-3 pt-1 space-y-3 border-t border-border/20">
+      <Link
+        href={`/health/activity/${w.id}`}
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+      >
+        <BarChart3 className="h-3.5 w-3.5" /> Alle Details & Route ansehen
+      </Link>
       <div className="grid grid-cols-2 gap-3">
         <Scale label="RPE" hint="1=easy / 10=max" value={rpe} onChange={(v) => { setRpe(v); save.mutate({ rpe: v, feeling, notes }); }} />
         <Scale label="Gefuehl" hint="1=mies / 10=top" value={feeling} onChange={(v) => { setFeeling(v); save.mutate({ rpe, feeling: v, notes }); }} good />

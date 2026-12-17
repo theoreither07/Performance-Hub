@@ -1,5 +1,10 @@
 # Wrapper fuer den Windows Task Scheduler: laedt .env, ruft garmin-sync/sync.py auf, loggt nach scripts/logs/.
 $ErrorActionPreference = "Continue"
+# Konsolenfenster dieses Task-Prozesses sofort verstecken, damit nichts aufpoppt.
+try {
+    $__h = Add-Type -Name Win -Namespace HideConsole -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);'
+    $null = $__h::ShowWindow($__h::GetConsoleWindow(), 0)
+} catch { }
 $root = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $root ".env"
 $logDir = Join-Path $root "scripts\logs"

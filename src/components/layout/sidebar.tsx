@@ -17,6 +17,10 @@ import {
   LogOut,
   Repeat,
   CalendarRange,
+  TrendingUp,
+  Dumbbell,
+  Utensils,
+  Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -61,6 +65,7 @@ interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, mobileNav: true },
+  { href: "/goals", label: "Ziele", icon: Target, mobileNav: true },
   { href: "/todos", label: "ToDos", icon: CheckSquare, mobileNav: true },
   { href: "/projects", label: "Projekte", icon: FolderKanban, mobileNav: true },
   { href: "/calendar", label: "Kalender", icon: Calendar, mobileNav: true },
@@ -71,6 +76,9 @@ export const NAV_ITEMS: NavItem[] = [
     mobileNav: true,
     children: [
       { href: "/health/wochenplan", label: "Wochenplanung", icon: CalendarRange },
+      { href: "/health/leistung", label: "Leistung", icon: TrendingUp },
+      { href: "/health/gym", label: "Gym", icon: Dumbbell },
+      { href: "/health/nutrition", label: "Ernährung", icon: Utensils },
     ],
   },
   { href: "/mail", label: "Mail", icon: Mail },
@@ -87,16 +95,16 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex flex-col h-full">
       <div className="px-6 py-5 border-b border-border">
-        <Link href="/" className="flex items-center gap-2" onClick={onNavigate}>
-          <div className="h-9 w-9 rounded-lg bg-brand-lime flex items-center justify-center">
-            <span className="font-black text-lg text-brand-black">
+        <Link href="/" className="flex items-center gap-2.5" onClick={onNavigate}>
+          <div className="h-9 w-9 rounded-md border border-primary/40 bg-primary/10 flex items-center justify-center">
+            <span className="font-data text-base font-semibold text-primary">
               {(process.env.NEXT_PUBLIC_USER_NAME?.trim()?.[0] ?? "D").toUpperCase()}
             </span>
           </div>
           <div>
-            <p className="font-bold leading-none">Dashboard</p>
+            <p className="font-data text-[13px] font-semibold uppercase tracking-[0.14em] leading-none">Dashboard</p>
             {process.env.NEXT_PUBLIC_USER_NAME?.trim() && (
-              <p className="text-xs text-muted-foreground mt-0.5">{process.env.NEXT_PUBLIC_USER_NAME.trim()}</p>
+              <p className="text-xs text-muted-foreground mt-1">{process.env.NEXT_PUBLIC_USER_NAME.trim()}</p>
             )}
           </div>
         </Link>

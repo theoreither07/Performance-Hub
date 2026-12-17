@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
+import { hasValidCronToken } from "@/lib/api/cron-auth";
 import { clearWeekTrainingsForUser } from "@/lib/coach/week-plan-clear";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +24,8 @@ export async function POST(req: Request) {
   const body = req.body ? schema.parse(await req.json().catch(() => ({}))) : {};
 
   // Cron-Token-Auth bevorzugt (wenn Header da)
-  const expected = process.env.COACH_CRON_TOKEN;
-  const provided = req.headers.get("x-cron-token");
   let userId: string;
-  if (provided && expected && provided === expected) {
+  if (hasValidCronToken(req)) {
     const u = await prisma.user.findUnique({ where: { email: PRIMARY_EMAIL } });
     if (!u) return NextResponse.json({ error: "primary user not found" }, { status: 404 });
     userId = u.id;

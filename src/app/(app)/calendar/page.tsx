@@ -14,7 +14,6 @@ import {
   addMonths,
   eachDayOfInterval,
   format,
-  isSameDay,
 } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -24,9 +23,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CalendarEvent } from "@/types/domain";
 import { CalendarConnectCTA } from "@/components/calendar/connect-cta";
 import { CalendarFilter } from "@/components/calendar/calendar-filter";
-import { DayView } from "@/components/calendar/day-view";
-import { WeekView } from "@/components/calendar/week-view";
 import { MonthView } from "@/components/calendar/month-view";
+import { CalendarGrid } from "@/components/calendar/calendar-grid";
 import { PageHeader } from "@/components/layout/page-header";
 
 type View = "day" | "week" | "month";
@@ -58,25 +56,6 @@ function rangeFor(view: View, anchor: Date): { from: Date; to: Date; title: stri
   };
 }
 
-/**
- * Wochenansicht startet immer bei HEUTE und zeigt bis Sonntag der aktuellen Woche.
- * Vergangene Tage der Woche werden ausgeblendet (bewusste Design-Entscheidung).
- */
-function weekFromToday(anchor: Date): { from: Date; to: Date; title: string } {
-  const today = startOfDay(new Date());
-  const weekStart = startOfWeek(anchor, { weekStartsOn: 1 });
-  const weekEnd = endOfWeek(anchor, { weekStartsOn: 1 });
-  const isCurrentWeek = today >= weekStart && today <= weekEnd;
-  const from = isCurrentWeek ? today : weekStart;
-  return {
-    from,
-    to: weekEnd,
-    title: isCurrentWeek
-      ? `Heute – ${format(weekEnd, "EEEE d. MMM", { locale: de })}`
-      : `${format(weekStart, "d. MMM", { locale: de })} – ${format(weekEnd, "d. MMM yyyy", { locale: de })}`,
-  };
-}
-
 export default function CalendarPage() {
   // Default: Tagesansicht heute.
   const [view, setView] = React.useState<View>("day");
@@ -90,7 +69,7 @@ export default function CalendarPage() {
     }
   }
 
-  const { from, to, title } = view === "week" ? weekFromToday(anchor) : rangeFor(view, anchor);
+  const { from, to, title } = rangeFor(view, anchor);
 
   const { data, isLoading } = useQuery<{ events: CalendarEvent[] }>({
     queryKey: ["calendar-range", from.toISOString(), to.toISOString()],
@@ -160,8 +139,8 @@ export default function CalendarPage() {
       {isLoading && <p className="text-sm text-muted-foreground">Laden...</p>}
       {!isLoading && events.length === 0 && view !== "month" && <CalendarConnectCTA />}
 
-      {view === "day" && <DayView date={anchor} events={events.filter((e) => isSameDay(new Date(e.start), anchor))} />}
-      {view === "week" && <WeekView events={events} days={weekDays} />}
+      {view === "day" && <CalendarGrid events={events} days={[anchor]} />}
+      {view === "week" && <CalendarGrid events={events} days={weekDays} />}
       {view === "month" && <MonthView events={events} anchor={anchor} />}
     </div>
   );

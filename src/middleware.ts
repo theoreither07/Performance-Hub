@@ -6,10 +6,9 @@ import { auth } from "@/auth";
 // - /api/auth/* (NextAuth + bestehende Google-OAuth fuer Calendar)
 // - /_next/*, /icons/*, /manifest.webmanifest, /sw.js, /favicon (Assets/PWA)
 // - /api/health (Healthcheck unauth, fuer Docker)
-const PUBLIC_PATHS = [
+const PUBLIC_PREFIXES = [
   "/signin",
   "/api/auth",
-  "/api/health",
   "/api/mcp", // MCP-Endpoints haben eigene Bearer-Token-Auth (mcp-auth.ts)
   "/api/coach/auto-generate", // Cron-Endpoint mit eigenem Token-Check
   "/api/coach/weekly-plan/auto-generate", // Weekly-Plan Cron mit eigenem Token-Check
@@ -21,10 +20,17 @@ const PUBLIC_PATHS = [
   "/favicon.ico",
 ];
 
+// Exakte Pfade ohne Prefix-Matching. "/api/health" darf NICHT als Prefix
+// freigegeben werden, sonst sind alle /api/health/*-Datenendpunkte
+// (Metriken, Gewicht, Ernaehrung, ...) ohne Login erreichbar.
+const PUBLIC_EXACT = [
+  "/api/health", // Healthcheck (Docker) — nur die Wurzel-Route
+];
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
 
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  if (PUBLIC_EXACT.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
 

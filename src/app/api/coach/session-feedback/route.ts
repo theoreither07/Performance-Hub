@@ -17,7 +17,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
-import { completeWithAnthropic } from "@/lib/ai/client";
+import { completeWithAnthropicFirst } from "@/lib/ai/client";
 import { startOfDay, endOfDay, subDays, format } from "date-fns";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,9 @@ export async function GET(req: Request) {
         headline: r.headline,
         bullets: (r.bullets as string[]) ?? [],
         nextSetup: r.nextSetup ?? "",
+        executionScore: r.executionScore,
+        planAdherence: r.planAdherence,
+        benefit: r.benefit,
       },
       workoutId: r.workoutId,
       noTracker: r.noTracker,
@@ -121,9 +124,22 @@ Stil:
 - Pattern in Daten zeigen: "HF blieb in Z2-Range trotz Hitze — guter Pacing-Beweis."
 - Konkret an Daten/Vergleich ankern, nicht generisch.
 
+DURCHFUEHRUNGS-BEWERTUNG (executionScore 0-100):
+- Bewerte, wie gut die TATSAECHLICH absolvierte Einheit die GEPLANTE Session getroffen hat.
+- 90-100: exakt wie geplant (Typ, Dauer, Intensitaet/Struktur stimmen; z.B. Intervalle wirklich als Intervalle gelaufen).
+- 70-89: im Kern getroffen, kleine Abweichungen (etwas kuerzer/laenger, Intensitaet leicht daneben).
+- 40-69: teilweise — richtige Sportart, aber Struktur/Intensitaet deutlich anders (z.B. statt Intervalle nur Dauerlauf).
+- 1-39: andere Einheit als geplant.
+- Wenn KEIN Tracker/Match: schaetze konservativ anhand Plausibilitaet (Form/Journal), setze planAdherence "no_tracker".
+- planAdherence: "matched" | "partial" | "different" | "no_tracker".
+- benefit: 2-4 Woerter zum physiologischen Nutzen der ABSOLVIERTEN Einheit (z.B. "VO2max-Reiz", "Grundlagenausdauer Z2", "Laktattoleranz", "Kraftausdauer", "Regeneration"). Bei fehlendem Tracker: Nutzen der geplanten Einheit.
+
 Format STRIKT JSON (keine zusaetzlichen Felder, keine Markdown-Tags drumherum):
 {
   "headline": "<1 praegnanter Satz: was war die Session, wie liefs (oder: kein Tracker, deshalb anhand Plan/Form)?>",
+  "executionScore": <0-100 Ganzzahl>,
+  "planAdherence": "matched" | "partial" | "different" | "no_tracker",
+  "benefit": "<2-4 Woerter Trainingsnutzen>",
   "bullets": [
     "<Konkret-Befund 1 — Daten-Anker oder Plan-Beobachtung>",
     "<Konkret-Befund 2 — was war auffaellig oder bemerkenswert>",
@@ -132,7 +148,7 @@ Format STRIKT JSON (keine zusaetzlichen Felder, keine Markdown-Tags drumherum):
   "nextSetup": "<1 Satz: was bedeutet das fuer morgen/naechste Session?>"
 }
 
-2-3 bullets reichen, kein Filler.`;
+2-3 bullets reichen, kein Filler. Begruende den executionScore in genau EINEM Bullet konkret (Plan vs. Realitaet).`;
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
@@ -314,12 +330,12 @@ export async function POST(req: Request) {
   const userMsg = ctxLines.join("\n");
 
   try {
-    const ai = await completeWithAnthropic(
+    const ai = await completeWithAnthropicFirst(
       [
         { role: "system", content: SYSTEM },
         { role: "user", content: userMsg },
       ],
-      900,
+      1000,
     );
     // JSON aus Antwort extrahieren
     const match = ai.text.match(/\{[\s\S]*\}/);
@@ -335,11 +351,24 @@ export async function POST(req: Request) {
       headline?: string;
       bullets?: string[];
       nextSetup?: string;
+      executionScore?: number;
+      planAdherence?: string;
+      benefit?: string;
     };
+    const clampScore = (n: unknown): number | null => {
+      const v = typeof n === "number" ? Math.round(n) : NaN;
+      return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : null;
+    };
+    const adherence = ["matched", "partial", "different", "no_tracker"].includes(parsed.planAdherence ?? "")
+      ? parsed.planAdherence!
+      : (workoutMatched ? null : "no_tracker");
     const summary = {
       headline: parsed.headline ?? "Workout erledigt.",
       bullets: Array.isArray(parsed.bullets) ? parsed.bullets.slice(0, 5) : [],
       nextSetup: parsed.nextSetup ?? "",
+      executionScore: clampScore(parsed.executionScore),
+      planAdherence: adherence,
+      benefit: typeof parsed.benefit === "string" ? parsed.benefit.slice(0, 60) : null,
     };
 
     // Persistieren — Reload-überlebend, eindeutig per (userId, sessionDate, sessionTitle).
@@ -360,6 +389,9 @@ export async function POST(req: Request) {
           headline: summary.headline,
           bullets: summary.bullets,
           nextSetup: summary.nextSetup,
+          executionScore: summary.executionScore,
+          planAdherence: summary.planAdherence,
+          benefit: summary.benefit,
           provider: ai.provider,
           model: ai.model,
         },
@@ -374,6 +406,9 @@ export async function POST(req: Request) {
           headline: summary.headline,
           bullets: summary.bullets,
           nextSetup: summary.nextSetup,
+          executionScore: summary.executionScore,
+          planAdherence: summary.planAdherence,
+          benefit: summary.benefit,
           provider: ai.provider,
           model: ai.model,
         },
@@ -387,6 +422,7 @@ export async function POST(req: Request) {
       ok: true,
       summary,
       workoutMatched,
+      workoutId: matchedWorkout?.id ?? null,
       provider: ai.provider,
       model: ai.model,
     });

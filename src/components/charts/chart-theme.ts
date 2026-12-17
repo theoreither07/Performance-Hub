@@ -28,8 +28,8 @@ export const CATEGORICAL_PALETTE = [
   "#d95926", // 8 orange
 ] as const;
 
-/** Brand-lime, reserved for single-series emphasis (e.g. "the one line that's you"). */
-export const PRIMARY_SERIES_COLOR = "#AAFF00";
+/** Brand-Akzent (Salbei), reserved for single-series emphasis (e.g. "the one line that's you"). */
+export const PRIMARY_SERIES_COLOR = "#8EC9AB";
 
 export const STATUS_COLOR = {
   good: "#0ca30c",

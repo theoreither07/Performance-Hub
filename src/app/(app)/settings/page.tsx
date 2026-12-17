@@ -20,6 +20,27 @@ interface AccountStatus {
   connected: boolean;
 }
 
+// Uebersetzt die error-Codes aus dem OAuth-Callback in verstaendliche Hinweise.
+function oauthErrorHint(code: string, detail?: string | null): string {
+  const callbackUri = typeof window !== "undefined"
+    ? `${window.location.origin}/api/auth/google/callback`
+    : "<deine-domain>/api/auth/google/callback";
+  if (code === "google_redirect_uri_mismatch" || code === "google_invalid_request") {
+    return `Google lehnt die Redirect-URI ab. In der Google Cloud Console beim OAuth-Client unter »Authorized redirect URIs« exakt diese Zeile eintragen: ${callbackUri}`;
+  }
+  if (code === "google_access_denied") {
+    return "Zugriff abgelehnt. Falls die App im Consent-Screen auf »Testing« steht, musst du deine Google-Adresse als Test-User eintragen — und im Google-Dialog alle Kalender-Haekchen bestaetigen.";
+  }
+  if (code === "no_refresh_token") {
+    return "Google hat keinen Refresh-Token geschickt (die App war schon freigegeben). Entferne die App einmal unter myaccount.google.com/permissions und verbinde dann erneut.";
+  }
+  if (code === "no_email") return "Konnte deine Google-Adresse nicht lesen — bitte erneut versuchen.";
+  if (code === "missing_code") return "Google hat keinen Autorisierungs-Code zurueckgegeben — bitte erneut versuchen.";
+  if (code === "callback_failed") return `Interner Fehler beim Verbinden${detail ? `: ${detail}` : ""}. Bitte erneut versuchen.`;
+  if (code.startsWith("google_")) return `Google meldete: ${code.slice(7)}.`;
+  return "Bitte erneut versuchen.";
+}
+
 interface StatusResponse {
   oauthConfigured: boolean;
   accounts: AccountStatus[];
@@ -47,6 +68,15 @@ export default function SettingsPage() {
         <div className="bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-lg p-3 text-sm flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <span>Google OAuth ist noch nicht konfiguriert. Anleitung weiter unten.</span>
+        </div>
+      )}
+      {error && error !== "oauth_not_configured" && (
+        <div className="bg-red-500/10 border border-red-500/30 text-red-200 rounded-lg p-3 text-sm flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          <div>
+            <p className="font-medium">Verbinden fehlgeschlagen.</p>
+            <p className="text-xs mt-1 opacity-90">{oauthErrorHint(error, params.get("detail"))}</p>
+          </div>
         </div>
       )}
       {connected && (

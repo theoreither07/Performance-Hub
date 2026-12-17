@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-const COLORS = ["#AAFF00", "#60A5FA", "#A78BFA", "#F472B6", "#FB923C", "#34D399", "#FCD34D"];
+const COLORS = ["#8EC9AB", "#60A5FA", "#A78BFA", "#F472B6", "#FB923C", "#34D399", "#FCD34D"];
 
 export function NewHabitDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();

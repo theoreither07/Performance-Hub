@@ -34,7 +34,7 @@ export async function clearWeekTrainingsForUser(
   const weekStartKey = format(weekStart, "yyyy-MM-dd");
   const weekEnd = addDays(weekStart, 7);
 
-  const acc = await prisma.googleAccount.findFirst({ where: { userId, kind: "PRIVATE" } });
+  const acc = await prisma.googleAccount.findFirst({ where: { userId, kind: "PRIVATE", refreshToken: { not: "" } } });
   if (!acc || !acc.refreshToken) {
     return { error: "Privater Google-Account nicht verbunden. In /settings neu verbinden.", status: 400 };
   }

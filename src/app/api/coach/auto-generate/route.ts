@@ -13,6 +13,7 @@ import { completeWithFallback } from "@/lib/ai/client";
 import { buildSystemPrompt, buildUserPrompt, parseAiResponse, detectPhase, type PromptCtx, type WeekPlanDayDigest } from "@/lib/ai/coach-prompt";
 import { pickLeadGoal, computePeriodization } from "@/lib/coach/periodization";
 import { getHealthContext } from "@/lib/health/metrics-cache";
+import { checkCronToken } from "@/lib/api/cron-auth";
 
 function pickCurrentValueForGoal(
   type: string,
@@ -45,14 +46,8 @@ export const maxDuration = 180;
 const PRIMARY_EMAIL = process.env.PRIMARY_EMAIL ?? "";
 
 export async function POST(req: Request) {
-  const expected = process.env.COACH_CRON_TOKEN;
-  const provided = req.headers.get("x-cron-token");
-  if (!expected || expected.length < 16) {
-    return NextResponse.json({ error: "COACH_CRON_TOKEN not configured" }, { status: 503 });
-  }
-  if (provided !== expected) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const denied = checkCronToken(req);
+  if (denied) return denied;
 
   const user = await prisma.user.findUnique({ where: { email: PRIMARY_EMAIL } });
   if (!user) return NextResponse.json({ error: "primary user not found" }, { status: 404 });
