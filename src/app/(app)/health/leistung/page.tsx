@@ -15,6 +15,8 @@ import { FitnessFormChart } from "@/components/health/performance/fitness-form-c
 import { WeeklyLoadChart } from "@/components/health/performance/weekly-load-chart";
 import { ZonesChart } from "@/components/health/performance/zones-chart";
 import { MetricTrendCard } from "@/components/health/performance/metric-trend-card";
+import { HealthTrends } from "@/components/health/health-trends";
+import { HealthTabsBar } from "@/components/health/health-tabs";
 import type { PerformanceStats } from "@/lib/health/performance-stats";
 
 const RANGES = [
@@ -58,8 +60,8 @@ export default function LeistungPage() {
   const hasZones = data?.weeks.some((w) => Object.values(w.zones).some((v) => v > 0)) ?? false;
 
   return (
-    <div className="space-y-6 pb-24 sm:pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6 pb-8">
+      <div className="space-y-5">
         <div>
           <Link
             href="/health"
@@ -69,6 +71,10 @@ export default function LeistungPage() {
           </Link>
           <h1 className="text-2xl font-semibold tracking-tight">Leistung</h1>
         </div>
+        <HealthTabsBar active="leistung" />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">Belastung &amp; Form</p>
         <div className="flex items-center rounded-lg border border-border p-0.5" role="tablist" aria-label="Zeitraum">
           {RANGES.map((r) => (
             <button
@@ -157,6 +163,12 @@ export default function LeistungPage() {
           </p>
         </>
       )}
+
+      {/* Frueher eigener Tab "Trends" auf /health (am Handy nicht erreichbar) */}
+      <section id="trends" className="scroll-mt-20 space-y-4 border-t border-border pt-6">
+        <h2 className="text-lg font-semibold tracking-tight">Trends</h2>
+        <HealthTrends />
+      </section>
     </div>
   );
 }

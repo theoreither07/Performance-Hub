@@ -8,10 +8,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format, parseISO, subDays } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
 import { TodayHero } from "@/components/health/today-hero";
-import { TodayMetrics } from "@/components/health/today-metrics";
 import { WorkoutsList } from "@/components/health/workouts-list";
 import { JournalForm } from "@/components/health/journal-form";
-import { WeeklyInsights } from "@/components/health/weekly-insights";
 import { CoachCard } from "@/components/health/coach-card";
 import { DailyGoalsCard } from "@/components/health/daily-goals-card";
 import { WeeklyPlanCard } from "@/components/health/weekly-plan-card";
@@ -21,15 +19,10 @@ import { CalorieBalanceCard } from "@/components/health/calorie-balance-card";
 import { LongTermGoalsCard } from "@/components/health/long-term-goals-card";
 import { TrainingsTodayCard } from "@/components/health/trainings-today-card";
 import { WeightCard } from "@/components/health/weight-card";
-import { StreaksCard } from "@/components/health/streaks-card";
 import { MorningRitualCard } from "@/components/health/morning-ritual-card";
 import { VitalityCard } from "@/components/health/vitality-card";
 import { PeriodizationCard } from "@/components/health/periodization-card";
-import { PacePredictorCard } from "@/components/health/pace-predictor-card";
-import { CyclingProfileCard } from "@/components/health/cycling-profile-card";
-import { PaceHrTrendCard } from "@/components/health/pace-hr-trend-card";
-import { RunningTrendsCard } from "@/components/health/running-trends-card";
-import { HealthTabs, HealthTabsDesktop, type HealthTab } from "@/components/health/health-tabs";
+import { HealthTabsBar, type HealthTab } from "@/components/health/health-tabs";
 import { SyncFab } from "@/components/health/sync-fab";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { usePullRefresh } from "@/hooks/use-pull-refresh";
@@ -38,7 +31,6 @@ import { haptics } from "@/lib/ui/haptics";
 import { ChevronLeft, ChevronRight, NotebookPen, Plus, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { PageHeader } from "@/components/layout/page-header";
-import { TrendChart, PRIMARY_SERIES_COLOR } from "@/components/charts";
 
 interface HealthResponse {
   metrics: Record<string, { date: string; value: number; meta: unknown }[]>;
@@ -51,20 +43,6 @@ interface HealthResponse {
   } | null;
 }
 
-const KIND_LABELS: Record<string, string> = {
-  hrv_overnight: "HRV (nachts, ms)",
-  sleep_minutes: "Schlaf (min)",
-  sleep_score: "Schlaf-Score",
-  body_battery_high: "Body Battery Max",
-  body_battery_low: "Body Battery Min",
-  rhr: "Resting HR (bpm)",
-  vo2max: "VO2max",
-  stress_avg: "Stress (avg)",
-  steps: "Schritte",
-  calories: "Kalorien",
-  training_readiness: "Training Readiness",
-};
-
 function dayLabel(date: Date): string {
   const today = format(new Date(), "yyyy-MM-dd");
   const yesterday = format(subDays(new Date(), 1), "yyyy-MM-dd");
@@ -75,7 +53,7 @@ function dayLabel(date: Date): string {
 }
 
 function isHealthTab(v: string | null): v is HealthTab {
-  return v === "heute" || v === "trends" || v === "plan" || v === "profil";
+  return v === "heute" || v === "plan" || v === "profil";
 }
 
 export default function HealthPage() {
@@ -97,9 +75,13 @@ function HealthPageInner() {
   const isToday = selectedDate === todayKey;
   const isFuture = selectedDate > todayKey;
 
-  // Tab-State aus URL (?tab=heute|trends|plan|profil), Default heute
+  // Tab-State aus URL (?tab=heute|plan|profil), Default heute
   const urlTab = searchParams?.get("tab");
   const activeTab: HealthTab = isHealthTab(urlTab) ? urlTab : "heute";
+  // Trends sind jetzt Teil der Leistungsseite — alte Links/Lesezeichen umleiten
+  React.useEffect(() => {
+    if (urlTab === "trends") router.replace("/health/leistung#trends");
+  }, [urlTab, router]);
   const setActiveTab = React.useCallback(
     (tab: HealthTab) => {
       const params = new URLSearchParams(searchParams?.toString() ?? "");
@@ -137,21 +119,17 @@ function HealthPageInner() {
     });
   }, [qc]);
 
-  // Pull-to-Refresh — triggert refresh-all + invalidate
+  // Pull-to-Refresh — Server-Cache leeren und alles frisch aus der DB laden.
+  // (Die Garmin/MFP-Syncs selbst laufen per Task Scheduler am PC.)
   const refreshAll = React.useCallback(async () => {
     haptics.tap();
     try {
       await fetch("/api/sync/refresh-all", { method: "POST" });
-      toast.info("Sync gestartet", "Daten kommen in ~15-30 Sek.");
-      setTimeout(() => {
-        if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
-          navigator.serviceWorker.controller.postMessage({ type: "purge-health-cache" });
-        }
-        qc.invalidateQueries({ queryKey: ["health-metrics"] });
-        qc.invalidateQueries({ queryKey: ["health-score"] });
-        qc.invalidateQueries({ queryKey: ["coach-recommendation"] });
-        haptics.success();
-      }, 15_000);
+      if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "purge-health-cache" });
+      }
+      await qc.invalidateQueries();
+      haptics.success();
     } catch {
       haptics.warn();
       toast.error("Refresh fehlgeschlagen");
@@ -163,7 +141,7 @@ function HealthPageInner() {
   return (
     <div
       {...pull.bind}
-      className="relative pb-24 sm:pb-0"
+      className="relative pb-8"
       style={{ touchAction: "pan-y" }}
     >
       {/* Pull-to-Refresh-Indicator */}
@@ -203,7 +181,7 @@ function HealthPageInner() {
         subtitle={<span className="hidden sm:inline">Dein KI-Trainer — Bereitschaft, Erholung, Plan.</span>}
       />
 
-      <HealthTabsDesktop active={activeTab} onChange={setActiveTab} />
+      <HealthTabsBar active={activeTab} onChange={setActiveTab} />
 
       {/* Tab-Content */}
       <div className="space-y-4 sm:space-y-6 mt-4">
@@ -292,50 +270,6 @@ function HealthPageInner() {
           </>
         )}
 
-        {activeTab === "trends" && (
-          <>
-            <StreaksCard />
-            <PacePredictorCard />
-            <CyclingProfileCard />
-            <PaceHrTrendCard />
-            <RunningTrendsCard />
-            <WeeklyInsights />
-            <WorkoutsList days={7} title="Diese Woche" />
-            <TodayMetrics />
-
-            <details className="group rounded-lg border border-border/40 px-4 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground select-none">
-                Alle Health-Zeitreihen (30 Tage)
-              </summary>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-3">
-                {data && Object.entries(data.metrics).map(([kind, values]) => (
-                  <Card key={kind}>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm font-medium">{KIND_LABELS[kind] ?? kind}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {values.length >= 2 && (
-                        <TrendChart
-                          data={values}
-                          series={[{ key: "value", label: KIND_LABELS[kind] ?? kind, color: PRIMARY_SERIES_COLOR }]}
-                          xKey="date"
-                          height={100}
-                          xTickFormatter={(d) => format(parseISO(d), "d.M.", { locale: de })}
-                        />
-                      )}
-                      <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                        <span>{values.length > 0 ? format(parseISO(values[0].date), "d. MMM", { locale: de }) : ""}</span>
-                        <span>Letzter: {values[values.length - 1]?.value.toFixed(1) ?? "—"}</span>
-                        <span>{values.length > 0 ? format(parseISO(values[values.length - 1].date), "d. MMM", { locale: de }) : ""}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </details>
-          </>
-        )}
-
         {activeTab === "plan" && (
           <>
             <PeriodizationCard />
@@ -388,9 +322,6 @@ function HealthPageInner() {
 
       {/* Floating Sync FAB — auf Mobile + Desktop sichtbar */}
       <SyncFab />
-
-      {/* Bottom-Tab-Bar (nur Mobile) */}
-      <HealthTabs active={activeTab} onChange={setActiveTab} />
     </div>
   );
 }
