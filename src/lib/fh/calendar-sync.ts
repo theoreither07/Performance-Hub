@@ -86,13 +86,15 @@ export function buildDesired(events: IcalEvent[], now: number): Map<string, Even
     }
 
     const key = e.recurrenceId ? `${e.uid}|${e.recurrenceId}` : e.uid;
+    // CIS-Titel haben doppelte/abschliessende Leerzeichen ("WDAY-ILV  HS_F0.01 - BSE-1  ")
+    const tidy = (s: string) => s.replace(/[ \t]+/g, " ").trim();
     const time = (t: IcalEvent["start"]) =>
       t.date ? { date: t.date } : { dateTime: t.dateTime, ...(t.timeZone ? { timeZone: t.timeZone } : {}) };
     const body: EventInsertBody = {
-      summary: e.summary,
+      summary: tidy(e.summary),
       // "" statt undefined: sonst bliebe ein alter Raum beim Patch stehen
-      location: e.location ?? "",
-      description: [e.description, FOOTER].filter(Boolean).join("\n\n"),
+      location: tidy(e.location ?? ""),
+      description: [e.description?.split("\n").map(tidy).join("\n"), FOOTER].filter(Boolean).join("\n\n"),
       start: time(e.start),
       end: time(e.end),
       ...(recurring && !e.recurrenceId ? { recurrence } : {}),
@@ -146,17 +148,40 @@ async function fetchFeed(url: string): Promise<string> {
   }
 }
 
-export async function syncFhCalendar(userId: string): Promise<CalendarSyncResult> {
+/** Zeitpunkt (ms) eines Google-Events (dateTime oder ganztags date) */
+function eventMs(t: CalendarEventApi["start"]): number | null {
+  const v = t?.dateTime ?? t?.date;
+  const ms = v ? Date.parse(v) : NaN;
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * @param opts.icsText Inhalt einer hochgeladenen .ics-Datei statt des gespeicherten Links.
+ *   Geloescht wird in jedem Fall nur innerhalb des Zeitraums, den der Feed/die Datei
+ *   abdeckt — ein Export, der nur einen Monat enthaelt, raeumt den Rest nicht weg.
+ */
+export async function syncFhCalendar(userId: string, opts: { icsText?: string } = {}): Promise<CalendarSyncResult> {
   const at = new Date().toISOString();
   const result: CalendarSyncResult = { ok: false, at, feedEvents: 0, inserted: 0, updated: 0, deleted: 0, unchanged: 0, warnings: [] };
   try {
-    const state = await prisma.fhCalendar.findUnique({ where: { userId } });
-    if (!state?.icalUrl) throw new Error("Kein CIS-Kalender-Link hinterlegt.");
+    let text = opts.icsText;
+    if (text === undefined) {
+      const state = await prisma.fhCalendar.findUnique({ where: { userId } });
+      if (!state?.icalUrl) throw new Error("Kein CIS-Kalender-Link hinterlegt.");
+      text = await fetchFeed(state.icalUrl);
+    } else if (!/BEGIN:VCALENDAR/i.test(text)) {
+      throw new Error("Die Datei ist kein iCal-Kalender (.ics).");
+    }
 
-    const events = parseIcal(await fetchFeed(state.icalUrl));
+    const events = parseIcal(text);
     result.feedEvents = events.length;
     const now = Date.now();
     const desired = buildDesired(events, now);
+    // Abgedeckter Zeitraum (Serien: offen nach hinten)
+    const rangeStart = events.length ? Math.min(...events.map((e) => e.start.ms)) : 0;
+    const rangeEnd = events.some((e) => e.recurrence?.some((r) => r.startsWith("RRULE")))
+      ? Infinity
+      : events.length ? Math.max(...events.map((e) => e.end.ms)) : 0;
 
     const token = await privateAccessToken(userId);
 
@@ -188,7 +213,15 @@ export async function syncFhCalendar(userId: string): Promise<CalendarSyncResult
       else if (ev.extendedProperties?.private?.fhSig !== body.sig) toPatch.push({ id: ev.id!, body });
       else result.unchanged++;
     }
-    let toDelete = [...existing.entries()].filter(([k]) => !desired.has(k)).map(([, ev]) => ev).concat(dupes);
+    let toDelete = [...existing.entries()]
+      .filter(([k, ev]) => {
+        if (desired.has(k)) return false;
+        const s = eventMs(ev.start);
+        // Ausserhalb des abgedeckten Zeitraums nichts loeschen
+        return s === null || (s >= rangeStart - 86_400_000 && s <= rangeEnd);
+      })
+      .map(([, ev]) => ev)
+      .concat(dupes);
 
     // Sicherungen gegen versehentliches Leerraeumen
     if (desired.size === 0 && existing.size > 0) {

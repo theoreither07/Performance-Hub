@@ -2,7 +2,7 @@
  * Stundenplan -> Google-Kalender (FH-Seite, Session-Auth).
  *   GET  — Status: Link hinterlegt? (nur Host, nie der Link selbst) + letzter Abgleich
  *   PUT  — { icalUrl: string | null } speichern (null = Abgleich ausschalten), danach abgleichen
- *   POST — jetzt abgleichen
+ *   POST — jetzt abgleichen ({ ics } = Inhalt einer hochgeladenen .ics-Datei statt Link)
  */
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -54,8 +54,13 @@ export async function PUT(req: Request) {
   return NextResponse.json({ ...(await status(user.id)), result });
 }
 
-export async function POST() {
+const postSchema = z.object({ ics: z.string().max(4_000_000).optional() }).nullable();
+
+/** Jetzt abgleichen — mit gespeichertem Link oder, mit { ics }, aus einer hochgeladenen Datei. */
+export async function POST(req: Request) {
   const user = await getCurrentUser();
-  const result = await syncFhCalendar(user.id);
+  const parsed = postSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Datei zu groß oder ungültig." }, { status: 400 });
+  const result = await syncFhCalendar(user.id, { icsText: parsed.data?.ics });
   return NextResponse.json({ ...(await status(user.id)), result });
 }

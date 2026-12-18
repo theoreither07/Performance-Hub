@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Loader2, RefreshCw } from "lucide-react";
+import { CalendarCheck, Loader2, RefreshCw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 
@@ -51,11 +51,58 @@ export function FhCalendarCard() {
   const after = { onSuccess: (s: Status) => { qc.setQueryData(["fh-calendar"], s); setEditing(false); setUrl(""); } };
   const save = useMutation({ mutationFn: (icalUrl: string | null) => call("PUT", { icalUrl }), ...after });
   const sync = useMutation({ mutationFn: () => call("POST"), ...after });
+  const upload = useMutation({
+    mutationFn: async (file: File) => call("POST", { ics: await file.text() }),
+    ...after,
+  });
+  const fileRef = React.useRef<HTMLInputElement>(null);
 
   const s = q.data;
   const last = s?.lastSync;
-  const busy = save.isPending || sync.isPending;
-  const err = (save.error ?? sync.error) as Error | null;
+  const busy = save.isPending || sync.isPending || upload.isPending;
+  const err = (save.error ?? sync.error ?? upload.error) as Error | null;
+
+  const uploadButton = (
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".ics,text/calendar"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) upload.mutate(f);
+          e.target.value = "";
+        }}
+      />
+      <Button size="sm" variant="secondary" disabled={busy} onClick={() => fileRef.current?.click()}>
+        {upload.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}
+        .ics-Datei hochladen
+      </Button>
+    </>
+  );
+
+  const lastBox = last ? (
+    <div className={cn("rounded-lg px-3 py-2.5", last.ok ? "bg-accent" : "bg-red-50")}>
+      {last.ok ? (
+        <p>
+          <span className="font-medium">Abgeglichen {ago(last.at)}</span>
+          <span className="text-muted-foreground">
+            {" "}· {last.inserted} neu · {last.updated} geändert · {last.deleted} entfernt · {last.unchanged} unverändert
+          </span>
+        </p>
+      ) : (
+        <p className="text-red-700">
+          <span className="font-medium">Abgleich fehlgeschlagen ({ago(last.at)}):</span> {last.error}
+        </p>
+      )}
+      {last.warnings?.length > 0 && (
+        <ul className="mt-1.5 list-disc pl-5 text-xs text-amber-700">
+          {last.warnings.map((w, i) => <li key={i}>{w}</li>)}
+        </ul>
+      )}
+    </div>
+  ) : null;
 
   return (
     <section className="rounded-xl border border-border bg-card">
@@ -76,11 +123,18 @@ export function FhCalendarCard() {
               Deine Lehrveranstaltungen landen automatisch in deinem Google-Kalender (und damit am Handy).
               Fällt etwas aus oder wird verschoben, zieht der Abgleich das stündlich nach.
             </p>
-            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-              <li>Im <b className="font-medium text-foreground">CIS</b> anmelden → <b className="font-medium text-foreground">Mein CIS</b> → <b className="font-medium text-foreground">LV-Plan</b>.</li>
-              <li>Beim Kalender-Symbol den <b className="font-medium text-foreground">iCal-Export</b> suchen und die Link-Adresse kopieren.</li>
-              <li>Hier einfügen. Der Link ist persönlich — er wird nur gespeichert, nie angezeigt.</li>
-            </ol>
+            {lastBox}
+            <p className="text-muted-foreground">
+              <b className="font-medium text-foreground">Mit Datei:</b> im CIS den LV-Plan als iCal exportieren (z. B. das ganze
+              Semester) und hier hochladen. Bei Änderungen einfach neu exportieren und wieder hochladen — Ausgefallenes
+              wird entfernt, Verschobenes angepasst.
+            </p>
+            <div>{uploadButton}</div>
+            <p className="text-muted-foreground">
+              <b className="font-medium text-foreground">Automatisch mit Link:</b> Gibt es beim iCal-Export einen
+              Abo-Link (oder lässt sich der Download-Knopf per Rechtsklick → „Link-Adresse kopieren“ kopieren), hier
+              einfügen. Dann läuft der Abgleich stündlich von selbst. Der Link ist persönlich und wird nie angezeigt.
+            </p>
             <form
               className="flex gap-2"
               onSubmit={(e) => { e.preventDefault(); if (url.trim()) save.mutate(url.trim()); }}
@@ -102,34 +156,13 @@ export function FhCalendarCard() {
           </>
         ) : (
           <>
-            {last ? (
-              <div className={cn("rounded-lg px-3 py-2.5", last.ok ? "bg-accent" : "bg-red-50")}>
-                {last.ok ? (
-                  <p>
-                    <span className="font-medium">Abgeglichen {ago(last.at)}</span>
-                    <span className="text-muted-foreground">
-                      {" "}· {last.inserted} neu · {last.updated} geändert · {last.deleted} entfernt · {last.unchanged} unverändert
-                    </span>
-                  </p>
-                ) : (
-                  <p className="text-red-700">
-                    <span className="font-medium">Abgleich fehlgeschlagen ({ago(last.at)}):</span> {last.error}
-                  </p>
-                )}
-                {last.warnings?.length > 0 && (
-                  <ul className="mt-1.5 list-disc pl-5 text-xs text-amber-700">
-                    {last.warnings.map((w, i) => <li key={i}>{w}</li>)}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              <p className="text-muted-foreground">Noch kein Abgleich gelaufen.</p>
-            )}
+            {lastBox ?? <p className="text-muted-foreground">Noch kein Abgleich gelaufen.</p>}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => sync.mutate()} disabled={busy}>
                 {sync.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
                 Jetzt abgleichen
               </Button>
+              {uploadButton}
               <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={busy}>Link ändern</Button>
               <Button
                 size="sm"
