@@ -289,7 +289,7 @@ export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts
     { role: "user", content: buildWeekScheduleUserPrompt(ctx) },
   ];
   // Mengen-Pruefung (2 intensive Einheiten) nur, wenn die ganze Woche noch planbar ist
-  const checkOpts = { today: todayKey, requireIntensity: intensityVariant !== null && weekStartKey >= todayKey };
+  const checkOpts = { today: todayKey, requireIntensity: intensityVariant !== null && weekStartKey >= todayKey && !ctx.sickness };
 
   let aiResult = await completeWithAnthropicFirst(messages, 6000);
   let parsed = parseWeekDraftResponse(aiResult.text);
