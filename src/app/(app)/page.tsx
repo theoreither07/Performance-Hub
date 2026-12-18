@@ -1,7 +1,7 @@
 import { TodayTodosWidget } from "@/components/widgets/today-todos";
 import { WeatherWidget } from "@/components/widgets/weather";
 import { CalendarTodayWidget } from "@/components/widgets/calendar-today";
-import { GreetingWidget } from "@/components/widgets/greeting";
+import { MorningBriefing } from "@/components/widgets/morning-briefing";
 import { StatsWidget } from "@/components/widgets/stats";
 import { UpcomingWidget } from "@/components/widgets/upcoming";
 import { DailyAdviceWidget } from "@/components/widgets/daily-advice";
@@ -10,17 +10,14 @@ import { MailWidget } from "@/components/widgets/mail";
 import { HabitsWidget } from "@/components/widgets/habits";
 import { NextStepsWidget } from "@/components/goals/next-steps";
 import { MorningCheckIn } from "@/components/widgets/morning-checkin";
-import { FhTodayWidget } from "@/components/fh/fh-views";
 
 export default function DashboardPage() {
   return (
     <div className="space-y-4 lg:space-y-6">
-      <GreetingWidget />
+      {/* Tagesbriefing ganz oben: Begruessung, FH-Briefing, Termine, Fristen, Randfakten */}
+      <MorningBriefing />
       <MorningCheckIn />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
-        <NextStepsWidget />
-        <FhTodayWidget />
-      </div>
+      <NextStepsWidget />
       <StatsWidget />
       <HealthWidget />
       <DailyAdviceWidget />
