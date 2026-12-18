@@ -221,6 +221,9 @@ export function TrainingsTodayCard() {
     );
   }
 
+  // Eine Quelle fuer "Training heute": Claudes Tagesempfehlung, sonst die automatische Anpassung
+  const coachLed = !!todayPlan?.coachNote;
+
   if (!todayPlan || todayPlan.sessions.length === 0) {
     return (
       <Card>
@@ -262,7 +265,7 @@ export function TrainingsTodayCard() {
         )}
 
         {/* Daily Auto-Adjustment Banner — zeigt Anpassungs-Logik des Coaches */}
-        {adjustQ.data && adjustQ.data.adjustment.level !== "good" && adjustQ.data.adjustment.level !== "peak" && (
+        {!coachLed && adjustQ.data && adjustQ.data.adjustment.level !== "good" && adjustQ.data.adjustment.level !== "peak" && (
           <div className={cn(
             "rounded-lg border p-3 space-y-2",
             adjustQ.data.adjustment.isSickness ? "border-red-500/40 bg-red-500/10"
@@ -312,7 +315,9 @@ export function TrainingsTodayCard() {
         <div className="space-y-3">
           {todayPlan.sessions.map((s, i) => {
             // Adjusted Session lookup per Index (matchen via title oder position)
-            const adjusted = adjustQ.data?.adjustment.sessions[i];
+            // Hat Claude den Tag schon bewertet (coachNote), gilt nur seine Empfehlung —
+            // die automatische Anpassung laeuft nur noch als Rueckfall ohne Coach-Notiz.
+            const adjusted = coachLed ? undefined : adjustQ.data?.adjustment.sessions[i];
             const useAdjusted = adjusted?.wasAdjusted ?? false;
             const sessionToShow = useAdjusted ? {
               ...s,
