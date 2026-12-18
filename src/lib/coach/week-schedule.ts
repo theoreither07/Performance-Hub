@@ -20,6 +20,7 @@ import {
 } from "@/lib/ai/week-schedule-prompt";
 import { applyWeekPlanForUser } from "@/lib/coach/week-plan-apply";
 import { checkWeekSchedule } from "@/lib/coach/week-schedule-check";
+import { computeSicknessTimeline } from "@/lib/coach/sickness-timeline";
 
 const DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const EXAM_RE = /pr[üu]fung|klausur|\btest\b|exam/i;
@@ -53,7 +54,22 @@ export function isDayPlan(plan: WeekDraftPlan | null | undefined): boolean {
   return plan.days.every((d) => (d.sessions ?? []).every((s) => !s.start));
 }
 
-export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts): Promise<ScheduleWeekResult> {
+export interface WeekScheduleContext {
+  ctx: WeekScheduleCtx;
+  planMonday: Date;
+  weekStartKey: string;
+  todayKey: string;
+  intensityVariant: string | null;
+}
+
+/**
+ * Sammelt alle Fakten fuer die Tagesplanung einer Woche (auch fuer Claude via
+ * /api/mcp/coach-plan). Nichts wird geschaetzt — fehlende Werte bleiben leer.
+ */
+export async function buildWeekScheduleContext(
+  userId: string,
+  opts: Pick<ScheduleWeekOpts, "weekStart" | "trainings" | "commuteMinutes" | "refine">,
+): Promise<WeekScheduleContext> {
   const now = new Date();
   const todayKey = format(now, "yyyy-MM-dd");
 
@@ -76,7 +92,7 @@ export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts
   }
 
   const weekEndExclusive = addDays(planMonday, 7);
-  const [profile, longTermGoals, recentWorkouts, recentStrength, privateGoals, deadlines, metrics] = await Promise.all([
+  const [profile, longTermGoals, recentWorkouts, recentStrength, privateGoals, deadlines, metrics, sickMetrics] = await Promise.all([
     prisma.trainingProfile.findUnique({ where: { userId } }),
     prisma.longTermGoal.findMany({
       where: { userId, active: true },
@@ -109,7 +125,29 @@ export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts
       select: { date: true, kind: true, value: true },
       orderBy: { date: "asc" },
     }),
+    // 35 Tage fuer den Krankheitsverlauf (28-Tage-HRV-Baseline + 7-Tage-Fenster)
+    prisma.healthMetric.findMany({
+      where: { date: { gte: startOfDay(subDays(now, 36)) } },
+      select: { date: true, kind: true, value: true },
+      orderBy: { date: "asc" },
+    }),
   ]);
+
+  // Krankheitsverlauf: 7 Tage vor dem ersten planbaren Tag (Plan-Montag oder morgen)
+  const metricsByDate: Record<string, Record<string, number>> = {};
+  for (const m of sickMetrics) (metricsByDate[format(m.date, "yyyy-MM-dd")] ??= {})[m.kind] = m.value;
+  const anchor = planMonday > now ? planMonday : startOfDay(addDays(now, 1));
+  const sick = computeSicknessTimeline(metricsByDate, anchor);
+  const sickness: WeekScheduleCtx["sickness"] =
+    sick.hadRecentSickness || (sick.rampUpStage !== "full" && sick.rampUpStage !== "none")
+      ? {
+          firstPlanDay: format(anchor, "yyyy-MM-dd"),
+          daysSinceSickness: sick.daysSinceSickness,
+          rampUpStage: sick.rampUpStage,
+          rationale: sick.rampUpRationale,
+          days: sick.days.filter((d) => d.isSick).map((d) => ({ date: d.date, markers: d.markers })),
+        }
+      : null;
 
   // Kalender: FH-Lehrveranstaltungen (CIS-Abgleich) getrennt von sonstigen Terminen
   let days: WeekScheduleCtx["days"] = [];
@@ -237,7 +275,14 @@ export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts
       date, exercises: [...exercises],
     })),
     refine: opts.refine,
+    sickness,
   };
+  return { ctx, planMonday, weekStartKey, todayKey, intensityVariant };
+}
+
+export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts): Promise<ScheduleWeekResult> {
+  const now = new Date();
+  const { ctx, planMonday, weekStartKey, todayKey, intensityVariant } = await buildWeekScheduleContext(userId, opts);
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: buildWeekScheduleSystemPrompt() },

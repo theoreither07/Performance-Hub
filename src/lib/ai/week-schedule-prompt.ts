@@ -53,6 +53,14 @@ export interface WeekScheduleCtx {
   recentStrength: Array<{ date: string; exercises: string[] }>;
   /** Anpassen eines bestehenden Tagesplans per User-Feedback */
   refine?: { previousPlan: unknown; feedback: string };
+  /** Krankheit in den 7 Tagen vor dem ersten planbaren Tag (vorab berechnet); null = keine */
+  sickness?: {
+    firstPlanDay: string;
+    daysSinceSickness: number | null;
+    rampUpStage: string;
+    rationale: string;
+    days: Array<{ date: string; markers: string[] }>;
+  } | null;
 }
 
 /** Trainingsphase aus Wochen bis zum Rennen (klassische Periodisierung). */
@@ -99,6 +107,14 @@ TAGES-REGELN (in dieser Prioritaet)
    oder frei). Lernstress ist Belastung — in Pruefungswochen Gesamtvolumen eher senken.
 4. ERHOLUNG: Sinken Training Readiness/HRV deutlich oder ist der Schlaf schlecht, in den
    ersten Tagen der Woche Intensitaet reduzieren. Nenne das im "weekReasoning".
+   KRANKHEIT geht VOR der festen Wochenstruktur: Ist ein Krankheitsverlauf angegeben,
+   gilt die vorab berechnete Einstiegsstufe fuer den ersten planbaren Tag:
+   - test-day: nur eine lockere Einheit (Z1/Z2 kurz oder leichter Oberkoerper) oder frei.
+   - easy-only: nur Z1/Z2 und moderate Kraft, KEINE intensiven Einheiten, kein Long Run.
+   - moderate-cap: fast normal, max. RPE 7, Long Run/lange Ausfahrt 20-30 % kuerzer.
+   Danach stufenweise steigern (ca. eine Stufe alle 2 Tage). Was deswegen aus der
+   Struktur entfaellt, nennst du im weekReasoning ("wegen Krankheit ausgelassen").
+   Lieber eine Woche sanft einsteigen als sofort wieder ueberlasten.
 5. Keine zwei harten Einheiten am selben Tag; zwischen harten Cardio-Einheiten ≥ 48 h.
    Hart = schwere Kraft, Schwelle/VO2max-Intervalle, Koppeltraining, Wettkampf.
 6. Gleiche Muskelgruppe ≥ 48 h Pause (auch ueber die Wochengrenze, siehe letzte 7 Tage).
@@ -219,6 +235,14 @@ export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
   L.push(ctx.exams.length ? ctx.exams.map((e) => `${e.date}: ${e.title}`).join("\n") : "keine in diesem Zeitraum");
   L.push("");
 
+  if (ctx.sickness) {
+    const s = ctx.sickness;
+    L.push("=== KRANKHEIT (vorab berechnet, verbindlich) ===");
+    L.push(`Krank-Tage: ${s.days.length ? s.days.map((d) => `${d.date}${d.markers.length ? ` (${d.markers.join(", ")})` : ""}`).join("; ") : "keine erkannt"}`);
+    if (s.daysSinceSickness != null) L.push(`Tage seit letztem Krank-Tag: ${s.daysSinceSickness}`);
+    L.push(`Einstiegsstufe ab ${s.firstPlanDay}: ${s.rampUpStage} — ${s.rationale}`);
+    L.push("");
+  }
   L.push("=== ERHOLUNG (Garmin, letzte Tage) ===");
   if (ctx.recovery.length) {
     for (const r of ctx.recovery) {

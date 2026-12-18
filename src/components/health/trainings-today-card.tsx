@@ -57,6 +57,8 @@ interface PlanDay {
   date: string;
   dow: string;
   dayFocus: string;
+  /** Tagesempfehlung von Claude (per /api/mcp/coach-plan) */
+  coachNote?: string;
   sessions: Session[];
 }
 
@@ -226,10 +228,14 @@ export function TrainingsTodayCard() {
           <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-semibold">
             <Target className="h-3.5 w-3.5 text-primary" /> Heutige Trainings
           </p>
-          <p className="text-sm text-muted-foreground">
-            Heute kein Wochenplan-Eintrag.{" "}
-            <Link href="/health/wochenplan" className="text-primary underline">Plan generieren</Link>.
-          </p>
+          {todayPlan?.coachNote ? (
+            <p className="rounded-md border border-primary/30 bg-primary/5 p-2.5 text-sm whitespace-pre-line"><span className="mr-1 font-semibold text-primary">Coach:</span>{todayPlan.coachNote}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Heute kein Wochenplan-Eintrag.{" "}
+              <Link href="/health/wochenplan" className="text-primary underline">Plan generieren</Link>.
+            </p>
+          )}
         </CardContent>
       </Card>
     );
@@ -250,6 +256,9 @@ export function TrainingsTodayCard() {
         </div>
         {todayPlan.dayFocus && (
           <p className="text-sm text-foreground/90 italic">{todayPlan.dayFocus}</p>
+        )}
+        {todayPlan.coachNote && (
+          <p className="rounded-md border border-primary/30 bg-primary/5 p-2.5 text-sm whitespace-pre-line"><span className="mr-1 font-semibold text-primary">Coach:</span>{todayPlan.coachNote}</p>
         )}
 
         {/* Daily Auto-Adjustment Banner — zeigt Anpassungs-Logik des Coaches */}

@@ -36,6 +36,7 @@ interface PlanSlots {
   days?: Array<{
     date: string;
     dayFocus?: string;
+    coachNote?: string;
     sessions: Array<{
       title: string;
       cardio?: { distanceKm?: number; durationMin?: number; zone?: string };
@@ -238,6 +239,9 @@ export function MorningBriefing() {
           <p className="mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">
             <Dumbbell className="h-3.5 w-3.5" /> Training heute
           </p>
+          {todayPlan.coachNote && (
+            <p className="mb-2 rounded-md border border-primary/30 bg-primary/5 p-2.5 text-sm whitespace-pre-line"><span className="mr-1 font-semibold text-primary">Coach:</span>{todayPlan.coachNote}</p>
+          )}
           {todayPlan.sessions.length === 0 ? (
             <p className="text-sm text-muted-foreground">{todayPlan.dayFocus || "Ruhetag."}</p>
           ) : (
