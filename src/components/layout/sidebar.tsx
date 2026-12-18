@@ -7,7 +7,6 @@ import { useSession, signOut } from "next-auth/react";
 import {
   LayoutDashboard,
   CheckSquare,
-  FolderKanban,
   Calendar,
   HeartPulse,
   Mail,
@@ -69,7 +68,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/goals", label: "Ziele", icon: Target, mobileNav: true },
   { href: "/fh", label: "FH", icon: GraduationCap },
   { href: "/todos", label: "ToDos", icon: CheckSquare, mobileNav: true },
-  { href: "/projects", label: "Projekte", icon: FolderKanban, mobileNav: true },
   { href: "/calendar", label: "Kalender", icon: Calendar, mobileNav: true },
   {
     href: "/health",
@@ -80,9 +78,9 @@ export const NAV_ITEMS: NavItem[] = [
       { href: "/health/wochenplan", label: "Wochenplanung", icon: CalendarRange },
       { href: "/health/leistung", label: "Leistung", icon: TrendingUp },
       { href: "/health/gym", label: "Gym", icon: Dumbbell },
-      { href: "/health/nutrition", label: "Ernährung", icon: Utensils },
     ],
   },
+  { href: "/ernaehrung", label: "Ernährung", icon: Utensils, mobileNav: true },
   { href: "/mail", label: "Mail", icon: Mail },
   { href: "/habits", label: "Habits", icon: Repeat },
   { href: "/notes", label: "Notizen", icon: Notebook, soon: true },

@@ -52,7 +52,7 @@ export function CalorieBalanceCard() {
           <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-semibold">
             <Flame className="h-3.5 w-3.5 text-primary" /> Kalorienbilanz
           </p>
-          <Link href="/health/nutrition" className="text-[10px] text-primary hover:underline">Details →</Link>
+          <Link href="/ernaehrung" className="text-[10px] text-primary hover:underline">Details →</Link>
         </div>
 
         {latest ? (
