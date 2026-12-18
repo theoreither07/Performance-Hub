@@ -31,8 +31,9 @@ import { useLongPressDrag, longPressStyle } from "@/hooks/use-long-press-drag";
 import type { CalendarEvent } from "@/types/domain";
 
 interface ProposedSession {
-  start: string; // HH:mm
-  end: string;   // HH:mm
+  // HH:mm — fehlt bei Tagesplanung ohne Uhrzeit (Coach plant nur den Tag)
+  start?: string;
+  end?: string;
   type: "strength" | "cardio" | "long_cardio" | "mobility" | "rest";
   title: string;
   intensityStrength?: number;
@@ -84,9 +85,14 @@ function weekRange(offsetWeeks: number) {
   return { monday, sunday };
 }
 
-function hmToMinutes(hm: string): number {
-  const [h, m] = hm.split(":").map((s) => parseInt(s, 10));
+function hmToMinutes(hm: string | undefined): number {
+  const [h, m] = (hm ?? "").split(":").map((s) => parseInt(s, 10));
   return h * 60 + m;
+}
+
+/** Session mit fester Uhrzeit? (Tagesplanung liefert Sessions ohne start/end) */
+function isTimed(s: { start?: string; end?: string }): s is { start: string; end: string } {
+  return /^\d{1,2}:\d{2}$/.test(s.start ?? "") && /^\d{1,2}:\d{2}$/.test(s.end ?? "");
 }
 
 function isoToHourFloat(iso: string): number {
@@ -821,12 +827,38 @@ export default function WochenplanPage() {
                 })}
               </div>
 
-              {/* All-Day-Banner */}
-              {days.some((d) => (eventsByDate[d.key] ?? []).some((e) => e.allDay)) && (
+              {/* Tagesplanung: Einheiten ohne Uhrzeit (du entscheidest selbst, wann) */}
+              {days.some((d) => (sessionsByDate[d.key]?.sessions ?? []).some((s) => !isTimed(s) && s.type !== "rest")) && (
+                <div className="grid" style={{ gridTemplateColumns: gridCols }}>
+                  <div className="text-[9px] uppercase tracking-wider text-muted-foreground py-1 pr-1 text-right">Training</div>
+                  {days.map((d) => {
+                    const untimed = (sessionsByDate[d.key]?.sessions ?? []).filter((s) => !isTimed(s) && s.type !== "rest");
+                    return (
+                      <div key={d.key} className="border-l border-border/40 px-1 py-1 space-y-0.5 min-h-[24px] min-w-0">
+                        {untimed.map((s, i) => (
+                          <div
+                            key={i}
+                            className="rounded px-1.5 py-0.5 text-[10px] bg-primary/15 text-foreground border border-primary/40 leading-snug"
+                            title={[s.title, s.reasoning].filter(Boolean).join(" — ")}
+                          >
+                            <span className="font-medium">{s.title}</span>
+                            {s.cardio?.distanceKm ? ` · ${s.cardio.distanceKm} km` : ""}
+                            {s.cardio?.durationMin ? ` · ${s.cardio.durationMin} min` : ""}
+                            {s.cardio?.zone ? ` · ${s.cardio.zone}` : ""}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* All-Day-Banner (ohne die ganztaegigen Coach-Eintraege — die stehen schon in der Zeile "Training") */}
+              {days.some((d) => (eventsByDate[d.key] ?? []).some((e) => e.allDay && !e.coachManaged)) && (
                 <div className="grid" style={{ gridTemplateColumns: gridCols }}>
                   <div className="text-[9px] uppercase tracking-wider text-muted-foreground py-1 pr-1 text-right">Ganzt.</div>
                   {days.map((d) => {
-                    const all = (eventsByDate[d.key] ?? []).filter((e) => e.allDay);
+                    const all = (eventsByDate[d.key] ?? []).filter((e) => e.allDay && !e.coachManaged);
                     return (
                       <div key={d.key} className="border-l border-border/40 px-1 py-1 space-y-0.5 min-h-[24px] min-w-0">
                         {all.map((e) => (
@@ -870,7 +902,7 @@ export default function WochenplanPage() {
                     key={d.key}
                     dateKey={d.key}
                     events={(eventsByDate[d.key] ?? []).filter((e) => !e.allDay)}
-                    sessions={sessionsByDate[d.key]?.sessions ?? []}
+                    sessions={(sessionsByDate[d.key]?.sessions ?? []).filter(isTimed)}
                     onMoveSession={
                       moveSession.isPending
                         ? undefined
@@ -1069,7 +1101,7 @@ function EditSessionDialog({
   React.useEffect(() => {
     if (target) {
       setTitle(target.session.title);
-      setStart(target.session.start);
+      setStart(target.session.start ?? "");
       setDurationMin(durOf(target.session));
       setConfirmDelete(false);
     }
@@ -1627,7 +1659,7 @@ function DaySummary({ day }: { day: ProposedDay }) {
             <div className="flex items-center gap-2">
               <Icon className="h-3.5 w-3.5 text-primary" />
               <p className="text-sm font-medium">{s.title}</p>
-              <span className="text-xs text-muted-foreground tabular-nums">{s.start}–{s.end}</span>
+              {isTimed(s) && <span className="text-xs text-muted-foreground tabular-nums">{s.start}–{s.end}</span>}
             </div>
             {s.exercises && s.exercises.length > 0 && (
               <ul className="text-xs text-muted-foreground space-y-0.5 ml-5">

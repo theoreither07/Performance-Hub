@@ -121,6 +121,8 @@ export async function fetchEventsForRange(timeMin: Date, timeMax: Date): Promise
               googleEventId: ev.id ?? undefined,
               coachManaged: ev.extendedProperties?.private?.coach_managed === "true",
               category: ev.extendedProperties?.private?.category ?? undefined,
+              // Vom FH-Stundenplan-Abgleich angelegt (CIS-Export)
+              fhLecture: ev.extendedProperties?.private?.fhLv === "1" || undefined,
               recurring: Boolean(ev.recurringEventId),
               writable,
             });

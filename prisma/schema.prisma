@@ -380,6 +380,9 @@ model TrainingProfile {
   // Aktuelles Trainings-Setup als Markdown — Referenz fuer den Coach (Splits, Cardio-Volumen,
   // Default-Uebungen mit Reps). Pflegt der User in /settings. KEIN Plan, nur Referenz "so trainiere ich gerade".
   weeklyTemplateMarkdown String?  @db.Text
+  // Heimweg von der FH (Wien) bis man zuhause trainieren kann, in Minuten. Vom User
+  // angegeben; null = unbekannt (der Planer rechnet dann NICHT mit einem geschaetzten Wert).
+  commuteMinutes         Int?
   updatedAt              DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -37,6 +37,7 @@ export interface CalendarEvent {
   coachManaged?: boolean;   // vom Wochenplaner-Coach erzeugt ([Coach] …)
   category?: string;        // training | private | work | other (aus extendedProperties)
   recurring?: boolean;      // Teil einer Serie — nicht per Grid verschiebbar
+  fhLecture?: boolean;      // FH-Lehrveranstaltung aus dem CIS-Abgleich (extendedProperties fhLv=1)
   writable?: boolean;       // Account hat Schreib-Scope → editierbar
 }
 

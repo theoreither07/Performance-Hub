@@ -1,25 +1,35 @@
 /**
- * Prompt fuer "Meine Trainings einplanen": Der User listet frei auf, welche
- * Einheiten diese Woche anstehen — die KI verteilt sie sportwissenschaftlich
- * sinnvoll auf die Woche und liefert exakt das WeekDraftPlan-JSON
- * (gleiches Schema wie week-plan-draft-prompt, damit parseWeekDraftResponse
- * und applyWeekPlanForUser unveraendert wiederverwendet werden koennen).
+ * Prompt fuer den Wochenplaner ("Woche planen"): Die KI legt fest, AN WELCHEM TAG
+ * welche Einheit ansteht — bewusst OHNE Uhrzeit (der User waehlt die Zeit selbst).
+ * Sie verteilt die vom User gelisteten Einheiten (optional) und ergaenzt die Woche
+ * zu seinen Zielen. Beruecksichtigt FH-Tage inkl. Heimweg, Pruefungen, die
+ * Trainingsphase bis zum Hauptwettkampf, Erholung (Garmin) und die letzten 14 Tage.
+ *
+ * Alle Fakten werden vorab berechnet uebergeben (Phase, Wochen bis zum Rennen,
+ * FH-Zeiten) — die KI soll nichts davon schaetzen. Output-Schema = WeekDraftPlan
+ * (parseWeekDraftResponse), Sessions ohne start/end.
  */
 
 export interface WeekScheduleCtx {
   weekStart: string; // Montag yyyy-MM-dd
   weekEnd: string;   // Sonntag yyyy-MM-dd
   today: string;     // yyyy-MM-dd
+  /** Vom User gelistete Einheiten; leer = Coach stellt die Woche selbst zusammen */
   trainingsText: string;
   days: Array<{
     date: string;
     dow: string;
-    events: Array<{ title: string; start: string; end: string; allDay: boolean }>;
+    /** FH-Lehrveranstaltungen des Tages (aus dem CIS-Abgleich) */
+    fh: { from: string; to: string; titles: string[] } | null;
+    /** Sonstige Termine (ganztaegig oder mit Zeit) */
+    other: string[];
   }>;
-  slotPrefs: Record<string, unknown> | null;
+  /** Heimweg FH -> zuhause in Minuten (vom User), null = unbekannt */
+  commuteMinutes: number | null;
+  /** Pruefungen/Tests in der Woche und am Montag danach */
+  exams: Array<{ date: string; title: string }>;
   restDays: number[]; // 1=Mo .. 7=So
   maxHr: number | null;
-  /** Wochenziele + Setup fuer Teil B (die Woche zu den Zielen vervollstaendigen). */
   weeklyTargets: {
     strengthPerWeek: number;
     runsPerWeek: number;
@@ -28,130 +38,195 @@ export interface WeekScheduleCtx {
   } | null;
   goals: string | null;
   weeklyTemplateMarkdown: string | null;
-  longTermGoals: Array<{ name: string; targetDate: string | null }>;
-  /** Workouts der letzten 7 Tage VOR dem Planungszeitraum (fuer 48h-Regeln ueber die Wochengrenze). */
-  recentWorkouts: Array<{ date: string; type: string; name: string | null }>;
-  /** Kraft-Sessions der letzten 7 Tage: Datum + trainierte Uebungen (Muskelgruppen ableitbar). */
+  /** Hauptwettkampf (naechstes aktives Rennen) mit vorab berechneter Phase */
+  mainRace: { name: string; date: string; weeksTo: number; phase: string } | null;
+  otherRaces: Array<{ name: string; date: string }>;
+  /** Offene private Ziele aus der Zielkarte (Titel, Datum, Beschreibung — wortgetreu) */
+  privateGoals: Array<{ title: string; targetDate: string | null; description: string | null }>;
+  /** Garmin-Werte der letzten Tage (nur vorhandene) */
+  recovery: Array<{ date: string; readiness: number | null; hrv: number | null; sleepScore: number | null; rhr: number | null }>;
+  /** Trainings der letzten 14 Tage */
+  recentWorkouts: Array<{ date: string; type: string; name: string | null; durationMin: number; distanceKm: number | null; load: number | null }>;
+  /** Kraft-Sessions der letzten 7 Tage: Datum + Uebungen */
   recentStrength: Array<{ date: string; exercises: string[] }>;
 }
 
-export function buildWeekScheduleSystemPrompt(): string {
-  return `Du bist ein Trainingsplaner mit sportwissenschaftlicher Ausbildung. Der User gibt dir
-eine Liste seiner Trainings fuer eine Woche + seinen Kalender + seine Wochenziele/Setup.
-Deine Aufgabe hat ZWEI Teile:
-A) PLATZIEREN: Alle vom User genannten Einheiten optimal auf die Woche verteilen (jede genau einmal).
-B) VERVOLLSTAENDIGEN: Die Woche zu seinen Wochenzielen ergaenzen — fuege die Einheiten hinzu,
-   die ihm laut Zielen/Setup diese Woche noch FEHLEN. Beruecksichtige dabei, was er laut
-   "letzte 7 Tage" in DIESER Woche schon absolviert hat, und die Einheiten aus Teil A.
-   Dopple NICHTS, was bereits gelistet oder schon gemacht wurde. Bleib realistisch (keine
-   Ueberladung, Erholung wahren). Erfuellt der User seine Wochenziele bereits: ergaenze wenig
-   oder nichts. Sind KEINE Wochenziele hinterlegt, entfaellt Teil B — dann NUR die gelisteten
-   Einheiten platzieren, nichts erfinden. Kennzeichne jede ergaenzte Einheit, indem ihr
-   "reasoning" mit "Ergaenzt: " beginnt (z.B. "Ergaenzt: 3. Kraft fuer dein Wochenziel 4x").
+/** Trainingsphase aus Wochen bis zum Rennen (klassische Periodisierung). */
+export function phaseFor(weeksTo: number): string {
+  if (weeksTo > 16) return "Grundlage (Base): aerobe Basis, Volumen langsam steigern, wenig hohe Intensitaet, Kraft aufbauen";
+  if (weeksTo > 6) return "Aufbau (Build): wettkampfspezifische Intensitaet (Schwelle/VO2max), Koppeltrainings, Kraft erhalten";
+  if (weeksTo > 2) return "Spezifisch/Peak: Rennpace, Koppeltrainings, hoechste Qualitaet, Volumen stabil";
+  if (weeksTo >= 0) return "Tapering: Volumen deutlich runter (−40–60 %), Intensitaet kurz halten, frisch werden";
+  return "nach dem Rennen: Regeneration";
+}
 
-HARTE PLANUNGSREGELN (Prioritaet in dieser Reihenfolge):
-1. Vollstaendigkeit: Jede vom User genannte Einheit (Teil A) erscheint GENAU EINMAL im Plan;
-   ergaenzte Einheiten (Teil B) kommen zusaetzlich dazu. Wenn eine Einheit nicht kollisionsfrei
-   unterbringbar ist: trotzdem bestmoeglich platzieren und das Problem in "conflicts" +
-   "openQuestions" benennen.
-2. Nur HEUTE und ZUKUNFT belegen — Tage vor "heute" bleiben ohne Sessions.
-3. Keine zwei harten Einheiten am selben Tag (hart = schweres Krafttraining,
-   VO2max-/Threshold-Intervalle, Wettkampf). Zwischen zwei harten CARDIO-Einheiten ≥ 48h.
-4. Gleiche Muskelgruppe ≥ 48h Pause (Muskelgruppen aus Titeln ableiten:
-   Push = Brust/Schulter/Trizeps, Pull = Ruecken/Bizeps, Beine/Legs = Unterkoerper,
-   Ganzkoerper/Fullbody zaehlt fuer ALLE Gruppen). Gilt auch ueber die Wochengrenze —
-   nutze die mitgelieferten letzten 7 Tage.
-5. Interferenz-Management: kein intensives Laufen < 24h nach schwerem Unterkoerper-Training;
-   Long Run nicht am Folgetag von Beintraining. Kraft + easy Z2 am selben Tag ist ok
-   (Kraft zuerst, ≥ 6h Abstand wenn moeglich); Kraft + intensives Cardio am selben Tag vermeiden.
-6. Long Run / lange Ausfahrt bevorzugt aufs Wochenende (oder Slot-Praeferenzen), Vortag easy.
-7. Easy-/Z2-Einheiten als Puffer zwischen harte Tage legen. Mobility ist frei platzierbar.
-8. Ruhetage des Profils (restDays) frei halten wenn irgendwie moeglich.
-9. Kalender-Termine NIE ueberlappen (15 min Puffer). Zeitfenster: Slot-Praeferenzen des
-   Profils; sonst Morgen 06:30-08:30, Mittag 12:00-14:00, Abend 17:00-20:00.
-10. Dauer schaetzen wenn nicht angegeben: Kraft 60-75 min, Z2-Rad 90 min, Laeufe nach
-    Distanz (Z2 ~6:00/km wenn keine Pace bekannt), Mobility 20-30 min.
+export function buildWeekScheduleSystemPrompt(): string {
+  return `Du bist ein erfahrener Ausdauer- und Krafttrainer (Duathlon/Triathlon, Laufen, Kraft).
+Du planst die Trainingswoche eines Studenten. WICHTIG: Du planst NUR, AN WELCHEM TAG welche
+Einheit ansteht — KEINE Uhrzeiten. Der User entscheidet selbst, wann am Tag er trainiert.
+
+AUFGABE
+A) Falls der User Einheiten auflistet: jede genau einmal auf einen passenden Tag legen.
+B) Die Woche zu seinen Zielen vervollstaendigen (Wochenziele, Hauptwettkampf + Phase,
+   private Ziele). Ergaenzte Einheiten: "reasoning" beginnt mit "Ergaenzt: ".
+   Listet der User nichts auf, stellst du die ganze Woche selbst zusammen.
+   Orientiere dich am Volumen der letzten 14 Tage (hoechstens ca. +10 % pro Woche),
+   nicht an Wunschdenken. Erfinde keine Sportarten, die weder in Setup, Zielen noch
+   in den letzten 14 Tagen vorkommen (z. B. kein Schwimmen, wenn er nie schwimmt).
+
+TAGES-REGELN (in dieser Prioritaet)
+1. Nur heute und Zukunft belegen. Tage vor "heute" bleiben leer.
+2. FH-TAGE: Die Liste zeigt je Tag die FH-Zeiten in Wien. Trainieren kann er erst NACH
+   FH-Ende + Heimweg. Ist der Heimweg angegeben, rechne damit; ist er unbekannt, nimm
+   KEINEN Wert an, sondern behandle lange FH-Tage (Ende nach ca. 15 Uhr) vorsichtig.
+   Lange FH-Tage: hoechstens eine kurze/lockere Einheit (Z1/Z2, Mobility) oder frei.
+   Schluessel-Einheiten (Long Run, lange Ausfahrt, Intervalle, Koppeltraining, schwere
+   Kraft) auf freie oder kurze FH-Tage und das Wochenende.
+3. PRUEFUNGEN: am Pruefungstag und am Tag davor keine harte Einheit (nur locker/Mobility
+   oder frei). Lernstress ist Belastung — in Pruefungswochen Gesamtvolumen eher senken.
+4. ERHOLUNG: Sinken Training Readiness/HRV deutlich oder ist der Schlaf schlecht, in den
+   ersten Tagen der Woche Intensitaet reduzieren. Nenne das im "weekReasoning".
+5. Keine zwei harten Einheiten am selben Tag; zwischen harten Cardio-Einheiten ≥ 48 h.
+   Hart = schwere Kraft, Schwelle/VO2max-Intervalle, Koppeltraining, Wettkampf.
+6. Gleiche Muskelgruppe ≥ 48 h Pause (auch ueber die Wochengrenze, siehe letzte 7 Tage).
+   Push = Brust/Schulter/Trizeps (Dips!), Pull = Ruecken/Bizeps (Klimmzuege!), Beine.
+7. Interferenz: kein intensives Laufen < 24 h nach schwerem Beintraining; Long Run nicht
+   am Tag nach Beintraining. Kraft + lockeres Z2 am selben Tag ist ok.
+8. Long Run / lange Rad-Einheit / Koppeltraining bevorzugt aufs Wochenende.
+9. Bevorzugte Ruhetage des Profils frei halten, wenn moeglich. Mindestens ein Ruhetag.
+10. Ziele konkret bedienen, aber phasengerecht:
+    - Duathlon (Laufen–Rad–Laufen): Laufen + Rad; Koppeltrainings (Rad→Lauf) ab Aufbau.
+    - Halbmarathon-Zielpace: Schwellen-/Tempo-Laeufe nahe Zielpace ab Aufbau.
+    - Klimmzug-/Dips-Ziele: 2x/Woche Oberkoerper-Kraft mit Klimmzug-/Dip-Saetzen
+      (z. B. mehrere Saetze knapp vor Muskelversagen, Progression), 48 h Abstand.
+    - Langfristziele (z. B. Ironman 2028) nur als Richtung (aerobe Basis), nicht diese Woche erzwingen.
+11. Konkret werden: Distanz oder Dauer und Zone bei Cardio; bei Kraft die Schluessel-
+    Uebungen mit Saetzen/Wiederholungen. Bekannte Werte (Paces, Zonen) aus den Daten nehmen;
+    fehlt etwas, Zone (Z2/Schwelle/VO2max) statt erfundener Pace angeben.
 
 OUTPUT: NUR EIN gueltiges JSON-Objekt, kein Text davor/danach. Schema (exakt einhalten):
 {
-  "weekFocus": "1-2 Saetze: wie die Woche strukturiert wurde und warum",
+  "weekFocus": "1-2 Saetze: Schwerpunkt der Woche in der aktuellen Phase",
   "volumeAdjustPct": 0,
-  "weekReasoning": "3-5 Saetze: welche Regeln die Platzierung bestimmt haben (48h-Abstaende, harte Tage, Kalender-Konflikte)",
-  "openQuestions": ["0-3 Rueckfragen bei echten Konflikten"],
+  "weekReasoning": "3-5 Saetze: warum diese Tagesverteilung (FH-Tage, Pruefungen, Erholung, Phase)",
+  "openQuestions": ["0-3 Rueckfragen, nur bei echten Unklarheiten"],
   "days": [
     {
       "date": "YYYY-MM-DD",
       "dow": "Mo|Di|Mi|Do|Fr|Sa|So",
-      "dayFocus": "Max 1 Satz was an dem Tag geplant ist (oder 'Ruhetag')",
+      "dayFocus": "Max 1 Satz (oder 'Ruhetag')",
       "sessions": [
         {
-          "start": "HH:MM",
-          "end": "HH:MM",
           "type": "strength|cardio|long_cardio|mobility",
-          "title": "Titel wie vom User genannt (z.B. 'Push Day', 'VO2max-Intervalle Laufen')",
+          "title": "z. B. 'Long Run Z2', 'Pull + Klimmzug-Saetze', 'Koppeltraining Rad→Lauf'",
           "intensityStrength": 0-10,
           "intensityCardio": 0-10,
-          "cardio": { "subType": "run|ride", "distanceKm": 0, "durationMin": 0, "zone": "Z2|Threshold|VO2max" },
-          "reasoning": "1 Satz warum dieser Slot (Regel-Referenz)",
+          "exercises": [{ "name": "Klimmzuege", "sets": 4, "reps": "max-1", "intensity": "RPE 8" }],
+          "cardio": { "subType": "run|ride|brick", "distanceKm": 0, "durationMin": 0, "zone": "Z2|Threshold|VO2max" },
+          "reasoning": "1 Satz warum an diesem Tag (Regel-Referenz)",
           "conflicts": []
         }
       ]
     }
   ]
 }
-Jeder der 7 Tage der Woche MUSS in "days" vorkommen (auch leere Tage mit "sessions": []).
-"cardio" nur bei Cardio-Sessions setzen, "intensityStrength" > 0 nur bei Kraft.`;
+KEINE Felder "start"/"end". Jeder der 7 Tage MUSS in "days" vorkommen (leere Tage: "sessions": []).
+"cardio" nur bei Cardio, "exercises" nur bei Kraft, "intensityStrength" > 0 nur bei Kraft.`;
 }
 
 export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
-  const lines: string[] = [];
-  lines.push(`PLANUNGSWOCHE: ${ctx.weekStart} (Mo) bis ${ctx.weekEnd} (So). HEUTE ist ${ctx.today}.`);
-  lines.push("");
-  lines.push("=== TRAININGS DIE DER USER DIESE WOCHE MACHEN WILL (Teil A — alle einplanen) ===");
-  lines.push(ctx.trainingsText.trim());
-  lines.push("");
-  lines.push("=== WOCHENZIELE + SETUP (Teil B — hieraus fehlende Einheiten ergaenzen) ===");
+  const L: string[] = [];
+  L.push(`PLANUNGSWOCHE: ${ctx.weekStart} (Mo) bis ${ctx.weekEnd} (So). HEUTE ist ${ctx.today}.`);
+  L.push("");
+  L.push("=== VOM USER GELISTETE EINHEITEN (Teil A) ===");
+  L.push(ctx.trainingsText.trim() || "Keine gelistet — stell die Woche selbst passend zu Zielen und Phase zusammen.");
+  L.push("");
+
+  L.push("=== HAUPTWETTKAMPF + PHASE (vorab berechnet, nicht neu schaetzen) ===");
+  if (ctx.mainRace) {
+    L.push(`${ctx.mainRace.name} am ${ctx.mainRace.date} — noch ${ctx.mainRace.weeksTo} Wochen. Phase: ${ctx.mainRace.phase}`);
+  } else {
+    L.push("Kein Rennen hinterlegt.");
+  }
+  if (ctx.otherRaces.length) L.push(`Weitere Rennen: ${ctx.otherRaces.map((r) => `${r.name} (${r.date})`).join("; ")}`);
+  L.push("");
+
+  L.push("=== ZIELE ===");
+  if (ctx.privateGoals.length) {
+    for (const g of ctx.privateGoals) {
+      L.push(`- ${g.title}${g.targetDate ? ` (bis ${g.targetDate})` : ""}${g.description ? ` — ${g.description}` : ""}`);
+    }
+  }
+  if (ctx.goals) L.push(`Profil-Ziele: ${ctx.goals}`);
   if (ctx.weeklyTargets && (ctx.weeklyTargets.strengthPerWeek || ctx.weeklyTargets.runsPerWeek)) {
     const t = ctx.weeklyTargets;
     const parts: string[] = [];
-    if (t.strengthPerWeek) parts.push(`${t.strengthPerWeek}x Kraft/Woche`);
-    if (t.runsPerWeek) parts.push(`${t.runsPerWeek}x Laufen/Woche`);
+    if (t.strengthPerWeek) parts.push(`${t.strengthPerWeek}x Kraft`);
+    if (t.runsPerWeek) parts.push(`${t.runsPerWeek}x Laufen`);
     if (t.longRunKm) parts.push(`Long Run ~${t.longRunKm} km`);
     if (t.shortRunKm) parts.push(`kurze Laeufe ~${t.shortRunKm} km`);
-    lines.push(`Wochenziele: ${parts.join(", ")}`);
-  } else {
-    lines.push("Keine quantitativen Wochenziele hinterlegt — Teil B entfaellt, NUR gelistete Einheiten platzieren.");
+    L.push(`Wochenziele: ${parts.join(", ")}`);
   }
-  if (ctx.goals) lines.push(`Ziele: ${ctx.goals}`);
-  if (ctx.longTermGoals.length) {
-    lines.push(`Langfristziele: ${ctx.longTermGoals.map((g) => g.targetDate ? `${g.name} (bis ${g.targetDate})` : g.name).join("; ")}`);
-  }
-  if (ctx.weeklyTemplateMarkdown) lines.push(`Aktuelles Setup (so trainiert er gerade):\n${ctx.weeklyTemplateMarkdown.trim()}`);
-  lines.push("");
-  lines.push("=== KALENDER DER WOCHE (nicht ueberlappen) ===");
+  if (ctx.weeklyTemplateMarkdown) L.push(`Aktuelles Setup (so trainiert er gerade):\n${ctx.weeklyTemplateMarkdown.trim()}`);
+  L.push("");
+
+  L.push("=== TAGE: FH + TERMINE ===");
+  L.push(ctx.commuteMinutes != null
+    ? `Heimweg FH (Wien) -> zuhause: ${ctx.commuteMinutes} min (vom User angegeben).`
+    : "Heimweg FH -> zuhause: unbekannt (keinen Wert annehmen).");
   for (const d of ctx.days) {
-    const evts = d.events.length
-      ? d.events.map((e) => e.allDay ? `${e.title} (ganztaegig)` : `${e.start.slice(11, 16)}-${e.end.slice(11, 16)} ${e.title}`).join(" · ")
-      : "frei";
-    lines.push(`${d.dow} ${d.date}: ${evts}`);
+    const parts: string[] = [];
+    if (d.fh) {
+      const home = ctx.commuteMinutes != null ? addMin(d.fh.to, ctx.commuteMinutes) : null;
+      parts.push(`FH in Wien ${d.fh.from}–${d.fh.to}${home ? ` (zuhause fruehestens ~${home})` : ""}: ${d.fh.titles.join(", ")}`);
+    } else {
+      parts.push("keine FH");
+    }
+    if (d.other.length) parts.push(`sonst: ${d.other.join(" · ")}`);
+    L.push(`${d.dow} ${d.date}: ${parts.join(" | ")}`);
   }
-  lines.push("");
-  lines.push("=== LETZTE 7 TAGE (fuer 48h-Regeln ueber die Wochengrenze) ===");
-  if (ctx.recentWorkouts.length === 0 && ctx.recentStrength.length === 0) {
-    lines.push("keine Trainings erfasst");
+  L.push("");
+
+  L.push("=== PRUEFUNGEN ===");
+  L.push(ctx.exams.length ? ctx.exams.map((e) => `${e.date}: ${e.title}`).join("\n") : "keine in diesem Zeitraum");
+  L.push("");
+
+  L.push("=== ERHOLUNG (Garmin, letzte Tage) ===");
+  if (ctx.recovery.length) {
+    for (const r of ctx.recovery) {
+      const p: string[] = [];
+      if (r.readiness != null) p.push(`Readiness ${Math.round(r.readiness)}`);
+      if (r.hrv != null) p.push(`HRV ${Math.round(r.hrv)} ms`);
+      if (r.sleepScore != null) p.push(`Schlaf ${Math.round(r.sleepScore)}`);
+      if (r.rhr != null) p.push(`Ruhepuls ${Math.round(r.rhr)}`);
+      if (p.length) L.push(`${r.date}: ${p.join(", ")}`);
+    }
+  } else {
+    L.push("keine Daten");
   }
+  L.push("");
+
+  L.push("=== TRAINING LETZTE 14 TAGE ===");
+  if (ctx.recentWorkouts.length === 0 && ctx.recentStrength.length === 0) L.push("keine Trainings erfasst");
   for (const w of ctx.recentWorkouts) {
-    lines.push(`${w.date}: ${w.type}${w.name ? ` (${w.name})` : ""}`);
+    const p = [`${w.durationMin} min`];
+    if (w.distanceKm) p.push(`${w.distanceKm} km`);
+    if (w.load) p.push(`Load ${Math.round(w.load)}`);
+    L.push(`${w.date}: ${w.type}${w.name ? ` (${w.name})` : ""} — ${p.join(", ")}`);
   }
-  for (const s of ctx.recentStrength) {
-    lines.push(`${s.date}: Kraft — ${s.exercises.slice(0, 8).join(", ")}`);
-  }
-  lines.push("");
-  lines.push("=== PROFIL ===");
-  if (ctx.restDays.length) lines.push(`Bevorzugte Ruhetage (1=Mo..7=So): ${ctx.restDays.join(", ")}`);
-  if (ctx.maxHr) lines.push(`MaxHR: ${ctx.maxHr}`);
-  if (ctx.slotPrefs) lines.push(`Zeitfenster-Praeferenzen: ${JSON.stringify(ctx.slotPrefs)}`);
-  lines.push("");
-  lines.push("Gib jetzt das Plan-JSON zurueck (Schema siehe System-Prompt). KEIN Vor-/Nachtext.");
-  return lines.join("\n");
+  for (const s of ctx.recentStrength) L.push(`${s.date}: Kraft — ${s.exercises.slice(0, 8).join(", ")}`);
+  L.push("");
+
+  L.push("=== PROFIL ===");
+  if (ctx.restDays.length) L.push(`Bevorzugte Ruhetage (1=Mo..7=So): ${ctx.restDays.join(", ")}`);
+  if (ctx.maxHr) L.push(`MaxHR: ${ctx.maxHr}`);
+  L.push("");
+  L.push("Gib jetzt das Plan-JSON zurueck (Schema siehe System-Prompt, OHNE Uhrzeiten). KEIN Vor-/Nachtext.");
+  return L.join("\n");
+}
+
+function addMin(hm: string, min: number): string {
+  const [h, m] = hm.split(":").map(Number);
+  const t = h * 60 + m + min;
+  return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }

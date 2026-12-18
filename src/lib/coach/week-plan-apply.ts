@@ -31,7 +31,8 @@ export interface ApplyError {
 }
 
 interface ProposedSession {
-  start: string; end: string;
+  // fehlen bei Tagesplanung ohne Uhrzeit -> ganztaegiger Eintrag
+  start?: string; end?: string;
   type: string;
   title: string;
   intensityStrength?: number;
@@ -231,6 +232,34 @@ export async function applyWeekPlanForUser(
     if (day.date < todayKey) continue; // Vergangenheit nie beschreiben
     for (const s of day.sessions) {
       if (s.type === "rest") continue;
+      const common = {
+        summary: `[Coach] ${s.title}`,
+        description: buildEventDescription(s),
+        extendedProperties: {
+          private: { coach_managed: "true", plan_id: plan.id, session_type: s.type },
+        },
+        // Farb-IDs Google Calendar: 1=Lavender, 2=Sage, 10=Basil(grün), 8=Graphite
+        colorId:
+          s.type === "strength" ? "10" :
+          s.type === "cardio" || s.type === "long_cardio" ? "1" :
+          s.type === "mobility" ? "8" :
+          "1",
+      };
+      // Tagesplanung: keine Uhrzeit -> ganztaegiger Termin, ohne Erinnerung (du waehlst die Zeit selbst)
+      if (!s.start || !s.end) {
+        try {
+          await calendarEventInsert(accessToken, "primary", {
+            ...common,
+            start: { date: day.date },
+            end: { date: format(addDays(new Date(`${day.date}T12:00:00Z`), 1), "yyyy-MM-dd") },
+            reminders: { useDefault: false },
+          });
+          created += 1;
+        } catch (err) {
+          warnings.push(`Konnte Tages-Eintrag ${day.date} "${s.title}" nicht anlegen: ${(err as Error).message}`);
+        }
+        continue;
+      }
       const startIso = `${day.date}T${s.start}:00`;
       const endIso = `${day.date}T${s.end}:00`;
       const startD = new Date(startIso);

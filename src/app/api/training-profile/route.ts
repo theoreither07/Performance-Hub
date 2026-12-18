@@ -36,6 +36,7 @@ const upsertSchema = z.object({
   weeklyPlan: z.unknown().optional(),
   weeklySlotPrefs: slotPrefsSchema.optional(),
   weeklyTemplateMarkdown: z.string().max(16000).nullable().optional(),
+  commuteMinutes: z.number().int().min(0).max(300).nullable().optional(),
 });
 
 export async function POST(req: Request) {
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
       weeklyPlan: (body.weeklyPlan ?? null) as never,
       weeklySlotPrefs: (body.weeklySlotPrefs ?? null) as never,
       weeklyTemplateMarkdown: body.weeklyTemplateMarkdown ?? null,
+      commuteMinutes: body.commuteMinutes ?? null,
     },
   });
   return NextResponse.json({ profile });

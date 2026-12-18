@@ -13,13 +13,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
-import { addDays, format, startOfDay, startOfWeek, subDays } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek, subDays } from "date-fns";
 import { fetchEventsForRange } from "@/lib/api/google-calendar";
 import { completeWithAnthropicFirst } from "@/lib/ai/client";
 import { parseWeekDraftResponse } from "@/lib/ai/week-plan-draft-prompt";
 import {
   buildWeekScheduleSystemPrompt,
   buildWeekScheduleUserPrompt,
+  phaseFor,
   type WeekScheduleCtx,
 } from "@/lib/ai/week-schedule-prompt";
 import { applyWeekPlanForUser } from "@/lib/coach/week-plan-apply";
@@ -30,10 +31,15 @@ export const maxDuration = 300;
 const DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 const schema = z.object({
-  trainings: z.string().min(5).max(4000),
+  // optional: leer = der Coach stellt die Woche selbst aus Zielen/Phase zusammen
+  trainings: z.string().max(4000).default(""),
   weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   apply: z.boolean().optional(),
+  // Heimweg FH -> zuhause (min); wird im Profil gespeichert. null = unbekannt
+  commuteMinutes: z.number().int().min(0).max(300).nullable().optional(),
 });
+
+const EXAM_RE = /pr[üu]fung|klausur|\btest\b|exam/i;
 
 export async function POST(req: Request) {
   try {
@@ -52,17 +58,27 @@ export async function POST(req: Request) {
     const weekStartKey = format(planMonday, "yyyy-MM-dd");
     const weekEndKey = format(addDays(planMonday, 6), "yyyy-MM-dd");
 
-    // Kalender + Profil + Langfristziele + letzte 7 Tage parallel laden
-    const [profile, longTermGoals, recentWorkouts, recentStrength] = await Promise.all([
+    // Heimweg speichern, wenn mitgeschickt (vom User angegeben, nie geschaetzt)
+    if (body.commuteMinutes !== undefined) {
+      await prisma.trainingProfile.upsert({
+        where: { userId: user.id },
+        update: { commuteMinutes: body.commuteMinutes },
+        create: { userId: user.id, commuteMinutes: body.commuteMinutes },
+      });
+    }
+
+    const weekEndExclusive = addDays(planMonday, 7);
+    // Profil, Rennen, Ziele, Pruefungen, Erholung, Training der letzten 14 Tage parallel laden
+    const [profile, longTermGoals, recentWorkouts, recentStrength, privateGoals, deadlines, metrics] = await Promise.all([
       prisma.trainingProfile.findUnique({ where: { userId: user.id } }),
       prisma.longTermGoal.findMany({
         where: { userId: user.id, active: true },
-        select: { name: true, targetDate: true },
+        select: { name: true, type: true, targetDate: true },
         orderBy: { targetDate: "asc" },
       }),
       prisma.workoutSession.findMany({
-        where: { date: { gte: startOfDay(subDays(now, 7)) } },
-        select: { date: true, type: true, name: true },
+        where: { date: { gte: startOfDay(subDays(now, 14)) } },
+        select: { date: true, type: true, name: true, durationSec: true, distanceM: true, trainingLoad: true },
         orderBy: { date: "asc" },
       }),
       prisma.strengthSet.findMany({
@@ -70,29 +86,89 @@ export async function POST(req: Request) {
         select: { date: true, exercise: true },
         orderBy: { date: "asc" },
       }),
+      prisma.goal.findMany({
+        where: { userId: user.id, area: "PRIVATE", doneAt: null },
+        select: { id: true, parentId: true, title: true, targetDate: true, description: true },
+      }),
+      prisma.fhDeadline.findMany({
+        where: { userId: user.id, due: { gte: subDays(planMonday, 1), lt: addDays(weekEndExclusive, 1) } },
+        select: { title: true, due: true, kind: true },
+      }),
+      prisma.healthMetric.findMany({
+        where: {
+          date: { gte: startOfDay(subDays(now, 7)) },
+          kind: { in: ["training_readiness", "hrv_overnight", "sleep_score", "rhr"] },
+        },
+        select: { date: true, kind: true, value: true },
+        orderBy: { date: "asc" },
+      }),
     ]);
 
+    // Kalender: FH-Lehrveranstaltungen (CIS-Abgleich) getrennt von sonstigen Terminen
     let days: WeekScheduleCtx["days"] = [];
+    const examsFromCal: { date: string; title: string }[] = [];
     try {
-      const events = await fetchEventsForRange(planMonday, addDays(planMonday, 7));
+      const events = await fetchEventsForRange(planMonday, weekEndExclusive);
       const byDate: Record<string, typeof events> = {};
       for (const e of events) (byDate[e.start.slice(0, 10)] ??= []).push(e);
       days = Array.from({ length: 7 }, (_, i) => {
         const key = format(addDays(planMonday, i), "yyyy-MM-dd");
+        const list = (byDate[key] ?? []).filter((e) => !e.coachManaged);
+        const fh = list.filter((e) => e.fhLecture && !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
+        for (const e of fh) if (/EXAM/i.test(e.title)) examsFromCal.push({ date: key, title: `${e.title} (CIS)` });
         return {
           date: key,
           dow: DOW_DE[i],
-          events: (byDate[key] ?? []).map((e) => ({
-            title: e.title, start: e.start, end: e.end, allDay: e.allDay,
-          })),
+          fh: fh.length
+            ? {
+                from: fh[0].start.slice(11, 16),
+                to: fh.reduce((m, e) => (e.end > m ? e.end : m), fh[0].end).slice(11, 16),
+                titles: fh.map((e) => e.title),
+              }
+            : null,
+          other: list
+            .filter((e) => !e.fhLecture)
+            .map((e) => (e.allDay ? `${e.title} (ganztaegig)` : `${e.start.slice(11, 16)}-${e.end.slice(11, 16)} ${e.title}`)),
         };
       });
     } catch {
       days = Array.from({ length: 7 }, (_, i) => ({
         date: format(addDays(planMonday, i), "yyyy-MM-dd"),
         dow: DOW_DE[i],
-        events: [],
+        fh: null,
+        other: [],
       }));
+    }
+
+    // Pruefungen: FH-Fristen der Woche (inkl. Montag danach) + EXAM-Termine aus dem CIS-Kalender
+    const exams = [
+      ...deadlines
+        .filter((d) => d.due && (EXAM_RE.test(d.title) || EXAM_RE.test(d.kind ?? "")))
+        .map((d) => ({ date: format(d.due!, "yyyy-MM-dd"), title: d.title })),
+      ...examsFromCal,
+    ].sort((a, b) => a.date.localeCompare(b.date));
+
+    // Hauptwettkampf = naechstes aktives Rennen; Phase vorab berechnen
+    const races = longTermGoals
+      .filter((g) => g.type === "race" && g.targetDate && format(g.targetDate, "yyyy-MM-dd") >= todayKey)
+      .map((g) => ({ name: g.name, date: format(g.targetDate!, "yyyy-MM-dd") }));
+    const main = races[0] ?? null;
+    const weeksTo = main ? Math.floor(differenceInCalendarDays(new Date(`${main.date}T12:00:00`), planMonday) / 7) : 0;
+
+    // Private Ziele: nur Blaetter (keine Sammel-Knoten wie "Sport"/"Gym")
+    const parents = new Set(privateGoals.map((g) => g.parentId).filter(Boolean));
+    const leafGoals = privateGoals.filter((g) => !parents.has(g.id));
+
+    // Erholung je Tag
+    const rec = new Map<string, { readiness: number | null; hrv: number | null; sleepScore: number | null; rhr: number | null }>();
+    for (const m of metrics) {
+      const k = m.date.toISOString().slice(0, 10);
+      const r = rec.get(k) ?? { readiness: null, hrv: null, sleepScore: null, rhr: null };
+      if (m.kind === "training_readiness") r.readiness = m.value;
+      if (m.kind === "hrv_overnight") r.hrv = m.value;
+      if (m.kind === "sleep_score") r.sleepScore = m.value;
+      if (m.kind === "rhr") r.rhr = m.value;
+      rec.set(k, r);
     }
 
     const strengthByDate = new Map<string, Set<string>>();
@@ -107,7 +183,8 @@ export async function POST(req: Request) {
       today: todayKey,
       trainingsText: body.trainings,
       days,
-      slotPrefs: (profile?.weeklySlotPrefs as Record<string, unknown> | null) ?? null,
+      commuteMinutes: profile?.commuteMinutes ?? null,
+      exams,
       restDays: profile?.restDays ?? [],
       maxHr: profile?.maxHr ?? null,
       weeklyTargets: profile
@@ -120,12 +197,21 @@ export async function POST(req: Request) {
         : null,
       goals: profile?.goals ?? null,
       weeklyTemplateMarkdown: profile?.weeklyTemplateMarkdown ?? null,
-      longTermGoals: longTermGoals.map((g) => ({
-        name: g.name,
+      mainRace: main ? { ...main, weeksTo, phase: phaseFor(weeksTo) } : null,
+      otherRaces: races.slice(1),
+      privateGoals: leafGoals.map((g) => ({
+        title: g.title,
         targetDate: g.targetDate ? format(g.targetDate, "yyyy-MM-dd") : null,
+        description: g.description,
       })),
+      recovery: [...rec.entries()].map(([date, r]) => ({ date, ...r })),
       recentWorkouts: recentWorkouts.map((w) => ({
-        date: w.date.toISOString().slice(0, 10), type: w.type, name: w.name,
+        date: w.date.toISOString().slice(0, 10),
+        type: w.type,
+        name: w.name,
+        durationMin: Math.round(w.durationSec / 60),
+        distanceKm: w.distanceM ? Math.round(w.distanceM / 100) / 10 : null,
+        load: w.trainingLoad ?? null,
       })),
       recentStrength: [...strengthByDate.entries()].map(([date, exercises]) => ({
         date, exercises: [...exercises],
@@ -146,6 +232,15 @@ export async function POST(req: Request) {
         { error: "Einplanungs-Antwort war kein gueltiges JSON — bitte erneut versuchen." },
         { status: 502 },
       );
+    }
+
+    // Tagesplanung: Uhrzeiten waehlt der User selbst. Falls das Modell trotzdem welche
+    // liefert, verwerfen — keine erfundenen Zeiten im Plan oder im Kalender.
+    for (const day of parsed.days) {
+      for (const s of (day.sessions ?? []) as unknown as Array<Record<string, unknown>>) {
+        delete s.start;
+        delete s.end;
+      }
     }
 
     await prisma.weeklyPlan.upsert({
