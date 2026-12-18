@@ -134,11 +134,13 @@ export interface EventInsertBody {
   summary: string;
   description?: string;
   location?: string;
-  start: { dateTime: string; timeZone?: string };
-  end: { dateTime: string; timeZone?: string };
+  // dateTime fuer Termine mit Uhrzeit, date (YYYY-MM-DD) fuer ganztaegige
+  start: { dateTime?: string; date?: string; timeZone?: string };
+  end: { dateTime?: string; date?: string; timeZone?: string };
   extendedProperties?: { private?: Record<string, string> };
   colorId?: string;
   reminders?: { useDefault?: boolean };
+  recurrence?: string[];
 }
 
 export async function calendarList(accessToken: string, maxResults = 250): Promise<{ items?: CalendarListItem[] }> {
@@ -157,8 +159,9 @@ export async function calendarEventsList(
     orderBy?: "startTime" | "updated";
     maxResults?: number;
     privateExtendedProperty?: string | string[];
+    pageToken?: string;
   } = {},
-): Promise<{ items?: CalendarEventApi[] }> {
+): Promise<{ items?: CalendarEventApi[]; nextPageToken?: string }> {
   return googleFetch(CALENDAR_BASE, `/calendars/${encodeURIComponent(calendarId)}/events`, accessToken, {
     query: opts,
   });

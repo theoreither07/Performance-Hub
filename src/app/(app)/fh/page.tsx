@@ -1,6 +1,7 @@
 "use client";
 
 import { BriefingBody, DeadlineList, ScheduleList, SyncStamp, upcoming, useFh } from "@/components/fh/fh-views";
+import { FhCalendarCard } from "@/components/fh/fh-calendar-card";
 
 function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -50,9 +51,12 @@ export default function FhPage() {
             <DeadlineList items={next} />
           </Panel>
         </div>
-        <Panel title="Stundenplan" aside={<span className="text-xs text-muted-foreground">aus CIS</span>}>
-          <ScheduleList days={data.schedule} />
-        </Panel>
+        <div className="space-y-6">
+          <FhCalendarCard />
+          <Panel title="Stundenplan" aside={<span className="text-xs text-muted-foreground">aus CIS</span>}>
+            <ScheduleList days={data.schedule} />
+          </Panel>
+        </div>
       </div>
     </div>
   );

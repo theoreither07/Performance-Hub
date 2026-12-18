@@ -47,6 +47,7 @@ model User {
   goals                Goal[]
   fhDeadlines          FhDeadline[]
   fhState              FhState?
+  fhCalendar           FhCalendar?
 }
 
 // Web-Push-API Subscription pro Device
@@ -792,6 +793,19 @@ model FhState {
   meta         Json? // { cis, moodle, sogo } letzte Abrufzeiten
   sport        Json?
   updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Abgleich FH-Stundenplan (CIS-iCal) -> Google-Kalender. Eigenes Modell, damit
+// FhState.updatedAt weiter den Stand der Briefing-Daten zeigt.
+model FhCalendar {
+  userId    String   @id
+  // Persoenlicher iCal-Link des CIS-LV-Plans (enthaelt ein Token: wie ein Passwort behandeln)
+  icalUrl   String?  @db.Text
+  // Ergebnis des letzten Abgleichs (CalendarSyncResult)
+  lastSync  Json?
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

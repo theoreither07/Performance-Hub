@@ -30,3 +30,15 @@ try {
     $output = "Wrapper-Fehler: $_"
 }
 Add-Content -Path $logFile -Value $output -Encoding utf8
+
+# FH-Stundenplan -> Google-Kalender abgleichen (laeuft auf dem Server; der PC stoesst nur stuendlich an).
+# Braucht DASHBOARD_URL (z. B. die Vercel-Adresse) und MCP_API_TOKEN in der .env.
+if ($env:DASHBOARD_URL -and $env:MCP_API_TOKEN) {
+    try {
+        $r = Invoke-RestMethod -Method Post -Uri ($env:DASHBOARD_URL.TrimEnd('/') + "/api/mcp/fh-calendar-sync") `
+            -Headers @{ Authorization = "Bearer $($env:MCP_API_TOKEN)" } -TimeoutSec 90
+        Add-Content -Path $logFile -Value ("[fh-kalender] " + ($r | ConvertTo-Json -Compress -Depth 4)) -Encoding utf8
+    } catch {
+        Add-Content -Path $logFile -Value "[fh-kalender] Fehler: $_" -Encoding utf8
+    }
+}
