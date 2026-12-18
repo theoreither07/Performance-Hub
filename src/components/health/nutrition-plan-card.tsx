@@ -77,12 +77,10 @@ export function NutritionPlanCard() {
                       <td className="px-2 py-1.5 whitespace-nowrap">{d.dow} {format(parseISO(d.date), "d.M.")}</td>
                       <td className="px-2 py-1.5 text-muted-foreground">
                         {d.sessions.length ? d.sessions.map((s) => s.title).join(", ") : "Ruhetag"}
-                        {d.trainingKcal > 0 && (
-                          <span className="block text-[10px]">
-                            ~{fmt(d.trainingKcal)} kcal {d.trainingSource === "actual" ? "(laut Garmin)" : "(geschätzt)"}
-                            {d.unknownSessions > 0 && ` · ${d.unknownSessions} ohne Schätzung`}
-                          </span>
-                        )}
+                        <span className="block text-[10px]">
+                          aktiv {fmt(d.activeKcal)} kcal {d.activeSource === "garmin" ? "(Garmin)" : "(Prognose)"}
+                          {d.unknownSessions > 0 && ` · ${d.unknownSessions} ohne Schätzung`}
+                        </span>
                       </td>
                       <td className="px-2 py-1.5 text-right font-semibold">{fmt(d.target.kcal)}</td>
                       <td className="px-2 py-1.5 text-right whitespace-nowrap">{d.target.protein} / {d.target.carbs} / {d.target.fat}</td>
@@ -113,9 +111,9 @@ export function NutritionPlanCard() {
             )}
 
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Berechnet aus deinen Daten: Grundumsatz {fmt(p.baseline.bmr)} kcal (Garmin) + Alltag {fmt(p.baseline.neat)} kcal
-              + Training (dein Verbrauch: Laufen {p.rates.kcalPerMin.run ?? "—"}, Rad {p.rates.kcalPerMin.ride ?? "—"}, Kraft {p.rates.kcalPerMin.strength ?? "—"} kcal/min)
-              {" "}{p.baseline.surplusKcal >= 0 ? "+" : ""}{p.baseline.surplusKcal} kcal Aufbau-Überschuss. Protein {p.settings.proteinPerKg} g/kg, Fett {p.settings.fatPerKg} g/kg bei {p.baseline.weightKg} kg, Rest Kohlenhydrate.
+              Ziel = Grundumsatz (Garmin, ~{fmt(p.baseline.bmr)} kcal) + aktive Kalorien laut Garmin
+              {" "}{p.baseline.surplusKcal >= 0 ? "+" : ""}{p.baseline.surplusKcal} kcal über Erhalt. Für kommende Tage prognostiziert aus
+              Alltag ({fmt(p.baseline.neat)} kcal) + geplantem Training (deine Garmin-Werte: Laufen {p.rates.kcalPerMin.run ?? "—"}, Rad {p.rates.kcalPerMin.ride ?? "—"}, Kraft {p.rates.kcalPerMin.strength ?? "—"} kcal/min). Protein {p.settings.proteinPerKg} g/kg, Fett {p.settings.fatPerKg} g/kg bei {p.baseline.weightKg} kg, Rest Kohlenhydrate.
             </p>
           </>
         )}

@@ -3,22 +3,26 @@
  * Nutzt nur eigene Daten (Garmin, Workouts, MFP, Gewicht). Fehlt etwas, wird es benannt statt geschaetzt.
  */
 import { prisma } from "@/lib/db/prisma";
-import { dayTarget, median, sessionKcal, type Baseline, type Macros, type PlannedSessionLike, type Rates, type Sport } from "./targets";
+import { dayTarget, macrosFor, median, sessionKcal, type Baseline, type Macros, type PlannedSessionLike, type Rates, type Sport } from "./targets";
 
 const DOW = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const HIT_TOLERANCE = 0.1; // ±10 % gilt als "getroffen"
 const INCOMPLETE_KCAL = 1000; // darunter: Tag vermutlich nicht vollstaendig eingetragen
 
 export interface NutritionSettings { surplusKcal: number; proteinPerKg: number; fatPerKg: number }
-const DEFAULTS: NutritionSettings = { surplusKcal: 250, proteinPerKg: 2.0, fatPerKg: 1.0 };
+const DEFAULTS: NutritionSettings = { surplusKcal: 75, proteinPerKg: 2.0, fatPerKg: 1.0 }; // User: 50-100 kcal ueber Erhalt
 
 export interface NutritionPlanDay {
   date: string;
   dow: string;
   sessions: Array<{ title: string; kcal: number | null; minutes: number | null }>;
-  /** Trainings-kcal: Vergangenheit = echte Workouts, sonst Plan-Schaetzung */
+  /** Geschaetzte Trainings-kcal laut Plan (nur Info) */
   trainingKcal: number;
   trainingSource: "actual" | "plan" | "none";
+  /** Aktive kcal, die ins Ziel eingehen: Garmin calories_active (vergangen/heute) oder Prognose */
+  activeKcal: number;
+  activeSource: "garmin" | "forecast";
+  bmrKcal: number;
   unknownSessions: number;
   target: Macros;
   intake: { kcal: number | null; protein: number | null; carbs: number | null; fat: number | null } | null;
@@ -73,7 +77,7 @@ export async function loadNutritionPlan(userId: string, weekStart: string, today
       select: { date: true, type: true, durationSec: true, distanceM: true, calories: true },
     }),
     prisma.healthMetric.findMany({
-      where: { kind: { in: ["calories_bmr", "calories_active"] }, date: { gte: new Date(`${addDays(today, -35)}T00:00:00Z`) } },
+      where: { kind: { in: ["calories_bmr", "calories_active"] }, date: { gte: new Date(`${[addDays(today, -35), weekStart].sort()[0]}T00:00:00Z`) } },
       select: { date: true, kind: true, value: true },
     }),
     prisma.bodyWeightEntry.findFirst({ where: { userId }, orderBy: { date: "desc" }, select: { date: true, weightKg: true } }),
@@ -114,8 +118,12 @@ export async function loadNutritionPlan(userId: string, weekStart: string, today
   // Grundumsatz + Alltagsbewegung aus vollen Garmin-Tagen (heute ist unvollstaendig)
   const bmrVals: number[] = [];
   const neatVals: number[] = [];
+  const activeByDay = new Map<string, number>();
+  const bmrByDay = new Map<string, number>();
   for (const m of metrics) {
     const k = key(m.date);
+    if (m.kind === "calories_active") activeByDay.set(k, m.value);
+    if (m.kind === "calories_bmr") bmrByDay.set(k, m.value);
     if (k >= today) continue;
     if (m.kind === "calories_bmr" && k >= addDays(today, -14)) bmrVals.push(m.value);
     if (m.kind === "calories_active" && k >= addDays(today, -28)) neatVals.push(Math.max(0, m.value - (workoutKcalByDay.get(k) ?? 0)));
@@ -151,11 +159,21 @@ export async function loadNutritionPlan(userId: string, weekStart: string, today
       if (trainingKcal > 0) trainingSource = "plan";
       if (date === today && actual && actual > trainingKcal) { trainingKcal = Math.round(actual); trainingSource = "actual"; }
     }
-    const target = dayTarget(trainingKcal, baseline);
+    // Garmin-aktive Kalorien sind die Basis. Vergangene Tage: genau Garmins Wert.
+    // Heute ist Garmin noch unvollstaendig -> mindestens die Prognose. Zukunft: Prognose
+    // = Alltag (Garmin) + geplantes Training (deine Garmin-kcal/min).
+    const forecast = Math.round(baseline.neat + trainingKcal);
+    const garminActive = activeByDay.get(date);
+    let activeKcal = forecast;
+    let activeSource: NutritionPlanDay["activeSource"] = "forecast";
+    if (garminActive != null && date < today) { activeKcal = Math.round(garminActive); activeSource = "garmin"; }
+    else if (garminActive != null && date === today && garminActive >= forecast) { activeKcal = Math.round(garminActive); activeSource = "garmin"; }
+    const bmrKcal = Math.round(date < today && bmrByDay.get(date) != null ? bmrByDay.get(date)! : baseline.bmr);
+    const target = macrosFor(bmrKcal + activeKcal + baseline.surplusKcal, baseline);
     const it = intakeByDay.get(date);
     const intake = it ? { kcal: it.calories, protein: it.protein, carbs: it.carbs, fat: it.fat } : null;
     return {
-      date, dow: DOW[i], sessions: sess, trainingKcal, trainingSource,
+      date, dow: DOW[i], sessions: sess, trainingKcal, trainingSource, activeKcal, activeSource, bmrKcal,
       unknownSessions: sess.filter((x) => x.kcal == null).length,
       target, intake,
       intakeIncomplete: !!it && (it.calories ?? 0) < INCOMPLETE_KCAL,
@@ -172,7 +190,11 @@ export async function loadNutritionPlan(userId: string, weekStart: string, today
     if (!it || it.calories == null) continue;
     logged++;
     if (it.calories < INCOMPLETE_KCAL) continue;
-    const t = dayTarget(Math.round(workoutKcalByDay.get(d) ?? 0), baseline);
+    // Rueckblick mit Garmins echten Tageswerten (Grundumsatz + aktive kcal)
+    const act = activeByDay.get(d);
+    const t = act != null
+      ? macrosFor((bmrByDay.get(d) ?? baseline.bmr) + act + baseline.surplusKcal, baseline)
+      : dayTarget(Math.round(workoutKcalByDay.get(d) ?? 0), baseline);
     const delta = it.calories - t.kcal;
     hist.push({ delta, protein: it.protein, hit: Math.abs(delta) <= t.kcal * HIT_TOLERANCE });
   }
@@ -202,16 +224,18 @@ export async function loadNutritionPlan(userId: string, weekStart: string, today
   };
 }
 
+const baseline_surplus = (p: Extract<NutritionPlan, { available: true }>) => `${p.baseline.surplusKcal} Ueberschuss`;
+
 /** Kurzfassung fuer den Coach-Prompt. */
 export function nutritionPlanText(p: NutritionPlan): string {
   if (!p.available) return `Ernaehrungsziele nicht berechenbar: ${p.reason}`;
   const b = p.baseline;
   const L: string[] = [];
-  L.push(`Basis (eigene Daten): Grundumsatz ${b.bmr} kcal (Garmin, ${b.bmrDays} Tage), Alltag ${b.neat} kcal (${b.neatDays} Tage), Gewicht ${b.weightKg} kg (${b.weightDate}), Ziel-Anpassung ${b.surplusKcal >= 0 ? "+" : ""}${b.surplusKcal} kcal. Protein ${b.proteinPerKg} g/kg, Fett ${b.fatPerKg} g/kg, Rest Kohlenhydrate.`);
+  L.push(`Basis (eigene Daten): Grundumsatz ${b.bmr} kcal (Garmin, ${b.bmrDays} Tage), Alltag ${b.neat} kcal (${b.neatDays} Tage), Gewicht ${b.weightKg} kg (${b.weightDate}), Ziel: ${b.surplusKcal >= 0 ? "+" : ""}${b.surplusKcal} kcal ueber Erhalt (User-Wunsch: 50-100). Aktive kcal = Garmin (vergangen/heute), sonst Prognose. Protein ${b.proteinPerKg} g/kg, Fett ${b.fatPerKg} g/kg, Rest Kohlenhydrate.`);
   for (const d of p.days) {
     const sess = d.sessions.length ? d.sessions.map((x) => `${x.title}${x.kcal != null ? ` ~${x.kcal}` : " (?)"}`).join(", ") : "kein Training";
     const it = d.intake ? ` | gegessen ${d.intake.kcal ?? "—"} kcal, P ${d.intake.protein ?? "—"} g${d.intakeIncomplete ? " (wohl unvollstaendig)" : ""}` : "";
-    L.push(`${d.dow} ${d.date}: Ziel ${d.target.kcal} kcal (P ${d.target.protein} / KH ${d.target.carbs} / F ${d.target.fat} g) — Training ${d.trainingKcal} kcal ${d.trainingSource === "actual" ? "(echt)" : d.trainingSource === "plan" ? "(geplant)" : ""}: ${sess}${it}`);
+    L.push(`${d.dow} ${d.date}: Ziel ${d.target.kcal} kcal (P ${d.target.protein} / KH ${d.target.carbs} / F ${d.target.fat} g) = Grundumsatz ${d.bmrKcal} + aktiv ${d.activeKcal} ${d.activeSource === "garmin" ? "(Garmin)" : "(Prognose)"} + ${baseline_surplus(p)} — ${sess}${it}`);
   }
   const h = p.history;
   if (h.daysComplete) {
