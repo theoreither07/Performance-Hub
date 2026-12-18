@@ -60,14 +60,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: "update_week_plan",
-    description: "Speichert eine geaenderte Woche im Dashboard. plan = KOMPLETTE Woche (alle 7 Tage) im Schema aus get_week_plan.rules, ausgehend von currentPlan; nur Besprochenes aendern; vergangene Tage unveraendert; keine Uhrzeiten; pro Session hard (intensive Einheit) und heavyLegs (Hypertrophie-Beintag); optional days[].coachNote. Das Dashboard prueft die Regeln und lehnt Verstoesse mit warnings ab (dann korrigieren). Nur nach Zustimmung des Users. weekReasoning um 'Angepasst am <Datum> (Chat): ...' ergaenzen.",
+    description: "Speichert eine geaenderte Woche im Dashboard. plan = KOMPLETTE Woche (alle 7 Tage) im Schema aus get_week_plan.rules, ausgehend von currentPlan; nur Besprochenes aendern; vergangene Tage unveraendert; keine Uhrzeiten; pro Session hard (intensive Einheit) und heavyLegs (Hypertrophie-Beintag); optional days[].coachNote. Das Dashboard prueft die Regeln und lehnt Verstoesse mit warnings ab (dann korrigieren). Nur nach Zustimmung des Users. weekReasoning um 'Angepasst am <Datum> (Chat): ...' ergaenzen. Wird automatisch auch in den Google-Kalender uebernommen (ganztaegige [Coach]-Eintraege; nur Coach-Eintraege werden ersetzt, Termine des Users bleiben).",
     inputSchema: {
       type: "object",
       required: ["weekStart", "plan"],
       properties: {
         weekStart: { type: "string", description: "Montag YYYY-MM-DD" },
         plan: { type: "object", description: "{ weekFocus, volumeAdjustPct, weekReasoning, openQuestions, days: [7 x { date, dow, dayFocus, coachNote?, sessions: [...] }] }" },
-        apply: { type: "boolean", description: "Auch in den Google-Kalender schreiben" },
+        apply: { type: "boolean", description: "Default true (auch Google-Kalender). false = nur Dashboard" },
         force: { type: "boolean", description: "Trotz Regelhinweisen speichern (bewusste Ausnahme)" },
       },
     },

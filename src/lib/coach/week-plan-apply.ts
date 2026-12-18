@@ -86,7 +86,12 @@ function buildEventDescription(s: ProposedSession): string {
 export async function applyWeekPlanForUser(
   userId: string,
   weekStartIso?: string,
+  /** replaceUserTrainings=false: nur eigene [Coach]-Eintraege ersetzen, Termine des Users nie
+   *  anfassen (fuer automatische Uebernahme aus dem Claude-Chat). Default true = bisheriges
+   *  Verhalten des "Uebernehmen"-Buttons. */
+  opts: { replaceUserTrainings?: boolean } = {},
 ): Promise<ApplyResult | ApplyError> {
+  const replaceUserTrainings = opts.replaceUserTrainings ?? true;
   const now = new Date();
 
   // Welche Woche? Default: kommende Woche (Mo). Override via weekStartIso (YYYY-MM-DD).
@@ -183,7 +188,7 @@ export async function applyWeekPlanForUser(
   // das MASTER-Event (recurringEventId) — sonst kommt der Termin naechste Woche wieder.
   let deletedUserTrainings = 0;
   const recurringMastersToDelete = new Set<string>();
-  try {
+  if (replaceUserTrainings) try {
     const list2 = await calendarEventsList(accessToken, "primary", {
       timeMin: deleteFrom.toISOString(),
       timeMax: weekEnd.toISOString(),

@@ -7,7 +7,7 @@
  *   und den aktuellen Plan der Woche.
  *
  * POST /api/mcp/coach-plan
- *   Body: { weekStart, plan: WeekDraftPlan (+ optional days[].coachNote), apply?, force? }
+ *   Body: { weekStart, plan: WeekDraftPlan (+ optional days[].coachNote), apply? (Default true), force? }
  *   Prueft die harten Regeln (checkWeekSchedule); bei Verstoss 422 mit warnings,
  *   ausser force=true. Speichert als WeeklyPlan (provider "claude"), optional in den Kalender.
  *   days[].coachNote = Tagesempfehlung, wird unter "Training heute" angezeigt.
@@ -85,7 +85,7 @@ const sessionSchema = z.object({
 
 const bodySchema = z.object({
   weekStart: z.string().regex(DATE_RE),
-  apply: z.boolean().optional(),
+  apply: z.boolean().optional(), // Default true: auch Google-Kalender
   force: z.boolean().optional(),
   plan: z.object({
     weekFocus: z.string(),
@@ -160,8 +160,10 @@ export async function POST(req: Request) {
     },
   });
 
-  if (!body.apply) return NextResponse.json({ ok: true, weekStart: weekStartKey, warnings, applied: false });
-  const r = await applyWeekPlanForUser(userId, weekStartKey);
+  // Standard: auch in den Google-Kalender (nur eigene [Coach]-Eintraege werden ersetzt,
+  // Termine des Users bleiben unangetastet). apply:false = nur Dashboard.
+  if (body.apply === false) return NextResponse.json({ ok: true, weekStart: weekStartKey, warnings, applied: false });
+  const r = await applyWeekPlanForUser(userId, weekStartKey, { replaceUserTrainings: false });
   if ("error" in r) return NextResponse.json({ ok: true, weekStart: weekStartKey, warnings, applied: false, applyError: r.error });
   return NextResponse.json({ ok: true, weekStart: weekStartKey, warnings, applied: true, applyResult: r });
 }

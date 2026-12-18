@@ -305,14 +305,14 @@ const TOOLS = [
   },
   {
     name: "update_week_plan",
-    description: "Trainingscoach: speichert eine geaenderte Woche im Dashboard (Wochenplaner + 'Training heute'). plan = KOMPLETTE Woche (alle 7 Tage) im Schema aus get_week_plan.rules, ausgehend von currentPlan; nur aendern, was besprochen wurde; vergangene Tage unveraendert lassen; keine Uhrzeiten. Pro Session hard (intensive Einheit) und heavyLegs (Hypertrophie-Beintag) setzen; optional days[].coachNote = Tagesempfehlung. Das Dashboard prueft die Regeln (u. a. Hypertrophie-Beintag nie am Tag einer intensiven Einheit oder davor) und lehnt Verstoesse mit warnings ab (dann korrigieren; force nur bei bewusster Ausnahme). Nur nach Zustimmung des Users aufrufen. weekReasoning um 'Angepasst am <Datum> (Chat): ...' ergaenzen.",
+    description: "Trainingscoach: speichert eine geaenderte Woche im Dashboard (Wochenplaner + 'Training heute'). plan = KOMPLETTE Woche (alle 7 Tage) im Schema aus get_week_plan.rules, ausgehend von currentPlan; nur aendern, was besprochen wurde; vergangene Tage unveraendert lassen; keine Uhrzeiten. Pro Session hard (intensive Einheit) und heavyLegs (Hypertrophie-Beintag) setzen; optional days[].coachNote = Tagesempfehlung. Das Dashboard prueft die Regeln (u. a. Hypertrophie-Beintag nie am Tag einer intensiven Einheit oder davor) und lehnt Verstoesse mit warnings ab (dann korrigieren; force nur bei bewusster Ausnahme). Nur nach Zustimmung des Users aufrufen. weekReasoning um 'Angepasst am <Datum> (Chat): ...' ergaenzen. Wird automatisch auch in den Google-Kalender uebernommen (ganztaegige [Coach]-Eintraege; nur Coach-Eintraege werden ersetzt, Termine des Users bleiben).",
     inputSchema: {
       type: "object",
       required: ["weekStart", "plan"],
       properties: {
         weekStart: { type: "string", description: "Montag der Woche, YYYY-MM-DD" },
         plan: { type: "object", description: "Komplette Woche: { weekFocus, volumeAdjustPct, weekReasoning, openQuestions, days: [7 x { date, dow, dayFocus, coachNote?, sessions: [...] }] }" },
-        apply: { type: "boolean", description: "Auch in den Google-Kalender schreiben (nur wenn der Plan schon uebernommen war oder der User es will)" },
+        apply: { type: "boolean", description: "Default true (auch Google-Kalender). false = nur Dashboard" },
         force: { type: "boolean", description: "Trotz Regelhinweisen speichern (nur bewusste Ausnahme)" },
       },
     },
