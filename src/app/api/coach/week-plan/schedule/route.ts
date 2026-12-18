@@ -113,7 +113,9 @@ export async function POST(req: Request) {
       for (const e of events) (byDate[e.start.slice(0, 10)] ??= []).push(e);
       days = Array.from({ length: 7 }, (_, i) => {
         const key = format(addDays(planMonday, i), "yyyy-MM-dd");
-        const list = (byDate[key] ?? []).filter((e) => !e.coachManaged);
+        // Ohne eigene Coach-Eintraege und ohne Reclaim-Gewohnheits-Platzhalter ("Exercise" 16-18 Uhr),
+        // die sind keine echten Termine
+        const list = (byDate[key] ?? []).filter((e) => !e.coachManaged && !e.googleEventId?.startsWith("reclaim0habit"));
         const fh = list.filter((e) => e.fhLecture && !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
         for (const e of fh) if (/EXAM/i.test(e.title)) examsFromCal.push({ date: key, title: `${e.title} (CIS)` });
         return {

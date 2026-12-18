@@ -15,9 +15,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
-import { differenceInCalendarDays, endOfDay, format, parseISO, startOfDay } from "date-fns";
+import { differenceInCalendarDays, endOfDay, format, parseISO, startOfDay, startOfWeek } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
-import { ArrowRight, CalendarDays, GraduationCap } from "lucide-react";
+import { ArrowRight, CalendarDays, Dumbbell, GraduationCap } from "lucide-react";
 import { db } from "@/lib/db/dexie";
 import { cn } from "@/lib/utils/cn";
 import { useFh, upcoming } from "@/components/fh/fh-views";
@@ -30,6 +30,18 @@ function greeting(hour: number) {
   if (hour < 18) return "Guten Tag";
   if (hour < 22) return "Guten Abend";
   return "Gute Nacht";
+}
+
+interface PlanSlots {
+  days?: Array<{
+    date: string;
+    dayFocus?: string;
+    sessions: Array<{
+      title: string;
+      cardio?: { distanceKm?: number; durationMin?: number; zone?: string };
+      exercises?: Array<{ name: string; sets: number; reps: string }>;
+    }>;
+  }>;
 }
 
 type Recovery = "green" | "yellow" | "red" | "unknown";
@@ -100,6 +112,18 @@ export function MorningBriefing() {
     },
     staleTime: 5 * 60_000,
   });
+  // Training heute aus dem Wochenplan (Coach) — nur was dort steht
+  const mondayKey = format(startOfWeek(now, { weekStartsOn: 1 }), "yyyy-MM-dd");
+  const weekPlan = useQuery<{ plan: { proposedSlots: PlanSlots | null } | null }>({
+    queryKey: ["week-plan-today", mondayKey],
+    queryFn: async () => {
+      const res = await fetch(`/api/coach/week-plan/draft?weekStart=${mondayKey}`);
+      if (!res.ok) throw new Error("plan");
+      return res.json();
+    },
+    staleTime: 5 * 60_000,
+  });
+  const todayPlan = weekPlan.data?.plan?.proposedSlots?.days?.find((d) => d.date === todayKey) ?? null;
   const todos = useLiveQuery(async () => {
     const all = await db.todos.toArray();
     const open = all.filter((t) => !t._deleted && t.status !== "DONE" && t.status !== "CANCELLED");
@@ -122,7 +146,10 @@ export function MorningBriefing() {
     : [];
 
   // --- Termine heute ---
-  const events = (cal.data?.events ?? []).slice().sort((a, b) => a.start.localeCompare(b.start));
+  // Ohne Coach-Eintraege (stehen unter "Training heute") und ohne Reclaim-Gewohnheits-Platzhalter
+  const events = (cal.data?.events ?? [])
+    .filter((e) => !e.coachManaged && !e.googleEventId?.startsWith("reclaim0habit"))
+    .sort((a, b) => a.start.localeCompare(b.start));
   const timed = events.filter((e) => !e.allDay);
   const allDay = events.filter((e) => e.allDay);
   const ahead = timed.filter((e) => new Date(e.end) > now);
@@ -204,6 +231,43 @@ export function MorningBriefing() {
           </p>
         ) : null}
       </div>
+
+      {/* Training heute (Wochenplan des Coaches) */}
+      {todayPlan && (
+        <div className="border-t border-border pt-4">
+          <p className="mb-2 flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">
+            <Dumbbell className="h-3.5 w-3.5" /> Training heute
+          </p>
+          {todayPlan.sessions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{todayPlan.dayFocus || "Ruhetag."}</p>
+          ) : (
+            <ul className="space-y-2">
+              {todayPlan.sessions.map((s, i) => (
+                <li key={i} className="text-sm">
+                  <span className="font-medium">{s.title}</span>
+                  {s.cardio && (
+                    <span className="text-muted-foreground">
+                      {[
+                        s.cardio.distanceKm ? `${s.cardio.distanceKm} km` : null,
+                        s.cardio.durationMin ? `${s.cardio.durationMin} min` : null,
+                        s.cardio.zone ?? null,
+                      ].filter(Boolean).map((x) => ` · ${x}`).join("")}
+                    </span>
+                  )}
+                  {s.exercises && s.exercises.length > 0 && (
+                    <span className="block text-xs text-muted-foreground">
+                      {s.exercises.map((ex) => `${ex.name} ${ex.sets}×${ex.reps}`).join(" · ")}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href="/health/wochenplan" className="mt-1.5 inline-block text-[11px] text-muted-foreground hover:text-primary">
+            Zum Wochenplan <ArrowRight className="inline h-3 w-3" />
+          </Link>
+        </div>
+      )}
 
       {/* Termine heute */}
       {cal.isSuccess && (
