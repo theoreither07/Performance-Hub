@@ -10,6 +10,7 @@ import { completeWithSearch, type AiMessage } from "@/lib/ai/client";
 import { buildChatContext, type ChatContextInput, type ChatWeekPlanDay } from "@/lib/ai/chat-context";
 import { buildChatSystemPrompt, parseChatResponse, type ChatAction } from "@/lib/ai/chat-prompt";
 import { refineWeekPlanForUser } from "@/lib/coach/week-plan-refine";
+import { getChatMode, setChatMode } from "@/lib/coach/chat-mode";
 
 function findWeekPlanDay(rawSlots: unknown, dateKey: string): ChatWeekPlanDay | null {
   if (!rawSlots || typeof rawSlots !== "object") return null;
@@ -34,7 +35,12 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "asc" },
     take: 200,
   });
+  const mode = await getChatMode(user.id);
+  const last = messages[messages.length - 1];
   return NextResponse.json({
+    mode,
+    // Claude-Modus: letzte Nachricht ist vom User -> Antwort steht noch aus
+    waitingForClaude: mode === "claude" && last?.role === "user",
     messages: messages.map((m) => ({
       id: m.id,
       role: m.role,
@@ -63,6 +69,11 @@ export async function POST(req: Request) {
   await prisma.coachChatMessage.create({
     data: { userId: user.id, role: "user", content: message, topic: topicValue },
   });
+
+  // Claude-Modus: nur speichern, Claude antwortet beim naechsten Durchlauf (/api/mcp/coach-chat)
+  if ((await getChatMode(user.id)) === "claude") {
+    return NextResponse.json({ queued: true, mode: "claude" });
+  }
 
   // Kontext laden (14d Daten + Analyse + Memos + heutige Empfehlung + Wochenplan)
   const since = startOfDay(subDays(now, 60));
@@ -276,6 +287,16 @@ export async function POST(req: Request) {
     provider: result.provider,
     createdAt: assistantMsg.createdAt.toISOString(),
   });
+}
+
+const patchSchema = z.object({ mode: z.enum(["claude", "instant"]) });
+
+/** PATCH — Chat-Modus umschalten (claude = verzoegert ueber Claude-Abo, instant = Gratis-Modell) */
+export async function PATCH(req: Request) {
+  const user = await getCurrentUser();
+  const { mode } = patchSchema.parse(await req.json());
+  await setChatMode(user.id, mode);
+  return NextResponse.json({ ok: true, mode });
 }
 
 /**

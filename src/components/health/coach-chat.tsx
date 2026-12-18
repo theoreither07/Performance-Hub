@@ -85,7 +85,7 @@ export function CoachChat() {
   const [input, setInput] = React.useState("");
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
-  const { data } = useQuery<{ messages: ChatMessage[] }>({
+  const { data } = useQuery<{ messages: ChatMessage[]; mode?: "claude" | "instant"; waitingForClaude?: boolean }>({
     queryKey: ["coach-chat"],
     queryFn: async () => {
       const res = await fetch("/api/coach/chat");
@@ -94,6 +94,21 @@ export function CoachChat() {
     },
     staleTime: 10_000,
     enabled: open, // erst laden wenn geoeffnet
+    // Wartet eine Nachricht auf Claude: jede Minute nachsehen, ob die Antwort da ist
+    refetchInterval: (q) => (q.state.data?.waitingForClaude ? 60_000 : false),
+  });
+  const mode = data?.mode ?? "claude";
+  const waiting = !!data?.waitingForClaude;
+
+  const switchMode = useMutation({
+    mutationFn: async (next: "claude" | "instant") => {
+      await fetch("/api/coach/chat", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: next }),
+      });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["coach-chat"] }),
   });
 
   const send = useMutation({
@@ -156,7 +171,14 @@ export function CoachChat() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold leading-none">Coach-Chat</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Kennt deine letzten 14 Tage</p>
+                  <button
+                    type="button"
+                    onClick={() => switchMode.mutate(mode === "claude" ? "instant" : "claude")}
+                    className="text-[10px] text-muted-foreground mt-0.5 underline decoration-dotted hover:text-foreground"
+                    title="Antwort-Modus umschalten"
+                  >
+                    {mode === "claude" ? "Claude · antwortet verzögert (≈30 min)" : "Gratis-Modell · antwortet sofort"}
+                  </button>
                 </div>
               </div>
               <div className="flex items-center gap-1">
@@ -207,7 +229,12 @@ export function CoachChat() {
               )}
               {messages.map((m) => <Bubble key={m.id} msg={m} />)}
               {pendingUser && <Bubble msg={{ id: "p", role: "user", content: pendingUser, createdAt: "" }} />}
-              {send.isPending && <TypingDots />}
+              {send.isPending && mode === "instant" && <TypingDots />}
+              {waiting && !send.isPending && (
+                <p className="text-xs text-muted-foreground text-center py-1">
+                  Claude antwortet beim nächsten Durchlauf und passt bei Bedarf den Plan an.
+                </p>
+              )}
               {send.error && (
                 <p className="text-xs text-red-600 text-center">{send.error instanceof Error ? send.error.message : String(send.error)}</p>
               )}
