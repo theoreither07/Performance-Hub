@@ -73,8 +73,8 @@ const sessionSchema = z.object({
   heavyLegs: z.boolean().optional(),
   exercises: z.array(z.object({
     name: z.string(), sets: z.number(), reps: z.string(),
-    intensity: z.string().optional(), notes: z.string().optional(),
-  })).optional(),
+    intensity: z.string().nullable().optional(), notes: z.string().nullable().optional(),
+  })).nullable().optional(),
   cardio: z.object({
     subType: z.string().optional(), distanceKm: z.number().optional(), durationMin: z.number().optional(),
     zone: z.string().optional(), hrTarget: z.number().optional(),
