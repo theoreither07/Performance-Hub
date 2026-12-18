@@ -94,8 +94,8 @@ export function CoachChat() {
     },
     staleTime: 10_000,
     enabled: open, // erst laden wenn geoeffnet
-    // Wartet eine Nachricht auf Claude: jede Minute nachsehen, ob die Antwort da ist
-    refetchInterval: (q) => (q.state.data?.waitingForClaude ? 60_000 : false),
+    // Wartet eine Nachricht auf Claude: alle 4 s nachsehen, ob die Antwort da ist
+    refetchInterval: (q) => (q.state.data?.waitingForClaude ? 4_000 : false),
   });
   const mode = data?.mode ?? "claude";
   const waiting = !!data?.waitingForClaude;

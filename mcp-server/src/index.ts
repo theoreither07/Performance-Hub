@@ -294,6 +294,30 @@ const TOOLS = [
     },
   },
   {
+    name: "get_week_plan",
+    description: "Trainingscoach: liefert fuer eine Woche (Default: aktuelle) die Planungsregeln (rules, inkl. JSON-Schema des Plans), alle Fakten (facts: feste Wochenstruktur, A/B-Intensitaet, FH-Tage, Pruefungen, Krankheitsverlauf mit Einstiegsstufe, Garmin-Erholung, Training der letzten 14 Tage, Ziele) und den aktuellen Plan (currentPlan) aus dem Dashboard. Use this BEFORE discussing or changing the training plan.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        weekStart: { type: "string", description: "Montag der Woche, YYYY-MM-DD (Default: aktuelle Woche)" },
+      },
+    },
+  },
+  {
+    name: "update_week_plan",
+    description: "Trainingscoach: speichert eine geaenderte Woche im Dashboard (Wochenplaner + 'Training heute'). plan = KOMPLETTE Woche (alle 7 Tage) im Schema aus get_week_plan.rules, ausgehend von currentPlan; nur aendern, was besprochen wurde; vergangene Tage unveraendert lassen; keine Uhrzeiten. Pro Session hard (intensive Einheit) und heavyLegs (Hypertrophie-Beintag) setzen; optional days[].coachNote = Tagesempfehlung. Das Dashboard prueft die Regeln (u. a. Hypertrophie-Beintag nie am Tag einer intensiven Einheit oder davor) und lehnt Verstoesse mit warnings ab (dann korrigieren; force nur bei bewusster Ausnahme). Nur nach Zustimmung des Users aufrufen. weekReasoning um 'Angepasst am <Datum> (Chat): ...' ergaenzen.",
+    inputSchema: {
+      type: "object",
+      required: ["weekStart", "plan"],
+      properties: {
+        weekStart: { type: "string", description: "Montag der Woche, YYYY-MM-DD" },
+        plan: { type: "object", description: "Komplette Woche: { weekFocus, volumeAdjustPct, weekReasoning, openQuestions, days: [7 x { date, dow, dayFocus, coachNote?, sessions: [...] }] }" },
+        apply: { type: "boolean", description: "Auch in den Google-Kalender schreiben (nur wenn der Plan schon uebernommen war oder der User es will)" },
+        force: { type: "boolean", description: "Trotz Regelhinweisen speichern (nur bewusste Ausnahme)" },
+      },
+    },
+  },
+  {
     name: "log_workout",
     description: "Manuelles Workout eintragen (z.B. wenn du etwas ohne Garmin gemacht hast). type: running|cycling|strength|yoga|swimming|hiking|rowing|other.",
     inputSchema: {
@@ -380,6 +404,12 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       result = await api("GET", `/api/mcp/workouts?${q}`);
     } else if (name === "log_workout") {
       result = await api("POST", "/api/mcp/workouts", args);
+    } else if (name === "get_week_plan") {
+      const q = new URLSearchParams();
+      if (args.weekStart) q.set("weekStart", String(args.weekStart));
+      result = await api("GET", `/api/mcp/coach-plan?${q}`);
+    } else if (name === "update_week_plan") {
+      result = await api("POST", "/api/mcp/coach-plan", args);
     } else if (name === "coach_review") {
       const q = new URLSearchParams();
       if (args.days) q.set("days", String(args.days));
