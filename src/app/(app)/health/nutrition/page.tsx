@@ -16,6 +16,7 @@ import { Chart } from "react-chartjs-2";
 import "@/components/charts/chartjs-setup";
 import { PERF_BASE_OPTIONS } from "@/components/charts/chartjs-setup";
 import { cn } from "@/lib/utils/cn";
+import { NutritionPlanCard } from "@/components/health/nutrition-plan-card";
 
 interface NDay {
   date: string;
@@ -167,6 +168,9 @@ export default function NutritionPage() {
         </h1>
         <p className="text-sm text-muted-foreground mt-1">Zufuhr (MyFitnessPal), Verbrauch (Garmin) & Gewicht — mit Defizit-Analyse.</p>
       </div>
+
+      {/* Ziel je Tag nach Trainingsplan (auch ohne aktuelle MFP-Eintraege nuetzlich) */}
+      <NutritionPlanCard />
 
       {q.isLoading && <div className="flex justify-center py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>}
 

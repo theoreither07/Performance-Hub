@@ -53,6 +53,8 @@ export interface WeekScheduleCtx {
   recentStrength: Array<{ date: string; exercises: string[] }>;
   /** Anpassen eines bestehenden Tagesplans per User-Feedback */
   refine?: { previousPlan: unknown; feedback: string };
+  /** Ernaehrungsziele je Tag + Rueckblick (Text, vorab berechnet) */
+  nutrition?: string | null;
   /** Plan gegen Ist der Woche bisher (Text, vorab berechnet); null = kein Plan */
   planVsActual?: string | null;
   /** Krankheit in den 7 Tagen vor dem ersten planbaren Tag (vorab berechnet); null = keine */
@@ -249,6 +251,12 @@ export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
     L.push("=== PLAN GEGEN IST (diese Woche bisher, vorab abgeglichen) ===");
     L.push(ctx.planVsActual);
     L.push("Verpasstes nicht stur nachholen; nur umlegen, wenn die Regeln es erlauben. Zusaetzliche Workouts als Belastung mitrechnen.");
+    L.push("");
+  }
+  if (ctx.nutrition) {
+    L.push("=== ERNAEHRUNG (Ziel je Tag nach Trainingsplan + Rueckblick, vorab berechnet) ===");
+    L.push(ctx.nutrition);
+    L.push("Diese Zahlen nicht neu schaetzen. Ein Plan-Update aendert die Tagesziele automatisch.");
     L.push("");
   }
   L.push("=== ERHOLUNG (Garmin, letzte Tage) ===");

@@ -22,6 +22,7 @@ import { applyWeekPlanForUser } from "@/lib/coach/week-plan-apply";
 import { checkWeekSchedule } from "@/lib/coach/week-schedule-check";
 import { computeSicknessTimeline } from "@/lib/coach/sickness-timeline";
 import { complianceText, loadWeekCompliance, type PlanDayLike, type WeekCompliance } from "@/lib/coach/plan-compliance";
+import { loadNutritionPlan, nutritionPlanText } from "@/lib/nutrition/plan";
 
 const DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const EXAM_RE = /pr[üu]fung|klausur|\btest\b|exam/i;
@@ -292,6 +293,12 @@ export async function buildWeekScheduleContext(
       compliance = await loadWeekCompliance(weekStartKey, pdays, todayKey);
       ctx.planVsActual = complianceText(compliance);
     }
+  }
+  // Ernaehrungsziele je Tag (aus dem gespeicherten Plan der Woche) + Rueckblick
+  try {
+    ctx.nutrition = nutritionPlanText(await loadNutritionPlan(userId, weekStartKey, todayKey));
+  } catch (e) {
+    console.warn("[week-schedule] Ernaehrung nicht ladbar:", e);
   }
   return { ctx, planMonday, weekStartKey, todayKey, intensityVariant, compliance };
 }

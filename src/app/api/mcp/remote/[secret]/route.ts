@@ -74,6 +74,12 @@ const TOOLS: Tool[] = [
     call: (a) => ({ method: "POST", path: "/api/mcp/coach-plan", body: a }),
   },
   {
+    name: "get_nutrition",
+    description: "Ernaehrung: Ziel je Tag (kcal + Protein/KH/Fett) nach Trainingsplan, berechnet aus eigenen Daten (Garmin-Grundumsatz, Alltagsbewegung, persoenlicher kcal/min je Sportart, Gewicht), dazu Zufuhr laut MyFitnessPal, Rueckblick 14 Tage (Treffer-Quote, Abweichung, Protein g/kg) und Gewichtsprognose. Nicht getrackte Tage = unbekannt.",
+    inputSchema: { type: "object", properties: { weekStart: { type: "string", description: "Montag YYYY-MM-DD (Default: aktuelle Woche)" } } },
+    call: (a) => ({ method: "GET", path: `/api/mcp/nutrition${q(a, ["weekStart"])}` }),
+  },
+  {
     name: "get_health",
     description: "Health-Metriken der letzten N Tage (default 14): latest + 7-Tage-Schnitt pro Kategorie (HRV, Schlaf, Body Battery, Ruhepuls ...) plus Zeitreihe.",
     inputSchema: { type: "object", properties: { days: { type: "integer", minimum: 1, maximum: 180 } } },

@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils/cn";
 import { Activity, AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Clock, Dumbbell, Footprints, HeartPulse, Loader2, Play, RefreshCw, Sparkles, Target } from "lucide-react";
 import { format, startOfWeek } from "date-fns";
 import { haptics } from "@/lib/ui/haptics";
+import { useNutritionPlan } from "@/components/health/nutrition-plan-card";
 
 interface Exercise {
   name: string;
@@ -194,6 +195,10 @@ export function TrainingsTodayCard() {
     return m;
   }, [feedbacksQ.data]);
 
+  // Essensziel heute (nach Trainingsplan, aus eigenen Daten)
+  const nutQ = useNutritionPlan(thisMondayKey);
+  const nutToday = nutQ.data && nutQ.data.available ? nutQ.data.days.find((d) => d.date === todayKey) ?? null : null;
+
   const todayPlan = React.useMemo<PlanDay | null>(() => {
     const days = planQ.data?.plan?.proposedSlots?.days;
     if (!Array.isArray(days)) return null;
@@ -259,6 +264,12 @@ export function TrainingsTodayCard() {
         </div>
         {todayPlan.dayFocus && (
           <p className="text-sm text-foreground/90 italic">{todayPlan.dayFocus}</p>
+        )}
+        {nutToday && (
+          <p className="text-xs text-muted-foreground">
+            Essen heute: <span className="font-semibold text-foreground tabular-nums">~{nutToday.target.kcal.toLocaleString("de-AT")} kcal</span>
+            {" "}· P {nutToday.target.protein} g · KH {nutToday.target.carbs} g · F {nutToday.target.fat} g
+          </p>
         )}
         {todayPlan.coachNote && (
           <p className="rounded-md border border-primary/30 bg-primary/5 p-2.5 text-sm whitespace-pre-line"><span className="mr-1 font-semibold text-primary">Coach:</span>{todayPlan.coachNote}</p>

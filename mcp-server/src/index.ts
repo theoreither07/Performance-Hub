@@ -294,6 +294,11 @@ const TOOLS = [
     },
   },
   {
+    name: "get_nutrition",
+    description: "Ernaehrung: Ziel je Tag (kcal + Protein/KH/Fett) nach Trainingsplan aus eigenen Daten, Zufuhr laut MyFitnessPal, Rueckblick 14 Tage und Gewichtsprognose. Nicht getrackte Tage = unbekannt.",
+    inputSchema: { type: "object", properties: { weekStart: { type: "string", description: "Montag YYYY-MM-DD (Default: aktuelle Woche)" } } },
+  },
+  {
     name: "get_week_plan",
     description: "Trainingscoach: liefert fuer eine Woche (Default: aktuelle) die Planungsregeln (rules, inkl. JSON-Schema des Plans), alle Fakten (facts: feste Wochenstruktur, A/B-Intensitaet, FH-Tage, Pruefungen, Krankheitsverlauf mit Einstiegsstufe, Garmin-Erholung, Training der letzten 14 Tage, Ziele) und den aktuellen Plan (currentPlan) aus dem Dashboard. Use this BEFORE discussing or changing the training plan.",
     inputSchema: {
@@ -404,6 +409,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       result = await api("GET", `/api/mcp/workouts?${q}`);
     } else if (name === "log_workout") {
       result = await api("POST", "/api/mcp/workouts", args);
+    } else if (name === "get_nutrition") {
+      const q = new URLSearchParams();
+      if (args.weekStart) q.set("weekStart", String(args.weekStart));
+      result = await api("GET", `/api/mcp/nutrition?${q}`);
     } else if (name === "get_week_plan") {
       const q = new URLSearchParams();
       if (args.weekStart) q.set("weekStart", String(args.weekStart));
