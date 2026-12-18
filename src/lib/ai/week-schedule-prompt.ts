@@ -51,6 +51,8 @@ export interface WeekScheduleCtx {
   recentWorkouts: Array<{ date: string; type: string; name: string | null; durationMin: number; distanceKm: number | null; load: number | null }>;
   /** Kraft-Sessions der letzten 7 Tage: Datum + Uebungen */
   recentStrength: Array<{ date: string; exercises: string[] }>;
+  /** Anpassen eines bestehenden Tagesplans per User-Feedback */
+  refine?: { previousPlan: unknown; feedback: string };
 }
 
 /** Trainingsphase aus Wochen bis zum Rennen (klassische Periodisierung). */
@@ -73,7 +75,12 @@ AUFGABE
    anderen Sportarten. Die vorab berechnete Intensitaets-Variante (A/B) dieser Woche
    bestimmt, welche intensive Einheit Schwelle und welche Intervalle ist. Steigerung nur
    ueber Dauer/Distanz/Last (hoechstens ca. +10 % ggue. den letzten 14 Tagen), nie ueber
-   zusaetzliche Einheiten.
+   zusaetzliche Einheiten. Die intensiven Einheiten (z. B. 1x Rad intensiv + 1x Laufen
+   intensiv) sind PFLICHT und duerfen nie fehlen oder durch lockere ersetzt werden.
+   KRAFT-ARTEN: Oberkoerper-Einheiten sind IMMER Hypertrophie (Titel "Oberkoerper
+   Hypertrophie", keine Athletik-/Leicht-Variante). Nur beim Unterkoerper gibt es zwei
+   Arten: 1x "Unterkoerper Hypertrophie" (schwer, Muskelaufbau) und 1x "Unterkoerper
+   Athletik" (kurz & funktional: Plyo, Sprungkraft, Single-Leg-Stabilitaet).
 A) Falls der User Einheiten auflistet: jede genau einmal auf einen passenden Tag legen
    (Wuensche wie "Sa keine Zeit" beachten).
 B) Ohne feste Struktur: die Woche zu seinen Zielen vervollstaendigen; ergaenzte Einheiten:
@@ -96,8 +103,10 @@ TAGES-REGELN (in dieser Prioritaet)
    Hart = schwere Kraft, Schwelle/VO2max-Intervalle, Koppeltraining, Wettkampf.
 6. Gleiche Muskelgruppe ≥ 48 h Pause (auch ueber die Wochengrenze, siehe letzte 7 Tage).
    Push = Brust/Schulter/Trizeps (Dips!), Pull = Ruecken/Bizeps (Klimmzuege!), Beine.
-7. Interferenz: kein intensives Laufen < 24 h nach schwerem Beintraining; Long Run nicht
-   am Tag nach Beintraining. Kraft + lockeres Z2 am selben Tag ist ok.
+7. Interferenz: Der Hypertrophie-Beintag liegt NIE am selben Tag wie eine intensive
+   Einheit und NIE am Tag direkt davor (gilt fuer intensives Laufen UND intensives Rad).
+   Long Run nicht am Tag nach dem Hypertrophie-Beintag. Kraft + lockeres Z2 am selben
+   Tag ist ok.
 8. Long Run / lange Rad-Einheit / Koppeltraining bevorzugt aufs Wochenende.
 9. Viele Einheiten auf 7 Tage heisst Doppeltage: kombiniere Kraft mit einer LOCKEREN
    Ausdauer-Einheit am selben Tag, nie zwei harte. Bevorzugte Ruhetage frei halten,
@@ -132,6 +141,8 @@ OUTPUT: NUR EIN gueltiges JSON-Objekt, kein Text davor/danach. Schema (exakt ein
           "intensityCardio": 0-10,
           "exercises": [{ "name": "Klimmzuege", "sets": 4, "reps": "max-1", "intensity": "RPE 8" }],
           "cardio": { "subType": "run|ride|brick", "distanceKm": 0, "durationMin": 0, "zone": "Z2|Threshold|VO2max" },
+          "hard": false,
+          "heavyLegs": false,
           "reasoning": "1 Satz warum an diesem Tag (Regel-Referenz)",
           "conflicts": []
         }
@@ -140,6 +151,13 @@ OUTPUT: NUR EIN gueltiges JSON-Objekt, kein Text davor/danach. Schema (exakt ein
   ]
 }
 KEINE Felder "start"/"end". Jeder der 7 Tage MUSS in "days" vorkommen (leere Tage: "sessions": []).
+"hard": true NUR bei intensiven Einheiten (Schwelle, Intervalle/VO2max, Koppeltraining,
+Wettkampf), sonst false. "heavyLegs": true NUR beim Hypertrophie-Beintag, sonst false.
+Diese Markierungen werden im Code geprueft — markiere ehrlich.
+FINAL-CHECK vor der Ausgabe: (1) Anzahl und Art jeder Einheit laut Wochenstruktur
+vollstaendig, inkl. beider intensiver Einheiten? (2) Oberkoerper = Hypertrophie,
+Unterkoerper = 1x Hypertrophie + 1x Athletik? (3) Hypertrophie-Beintag weder am Tag einer
+intensiven Einheit noch am Tag davor? (4) nie zwei intensive Einheiten an einem Tag?
 "cardio" nur bei Cardio, "exercises" nur bei Kraft, "intensityStrength" > 0 nur bei Kraft.`;
 }
 
@@ -231,6 +249,16 @@ export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
   if (ctx.restDays.length) L.push(`Bevorzugte Ruhetage (1=Mo..7=So): ${ctx.restDays.join(", ")}`);
   if (ctx.maxHr) L.push(`MaxHR: ${ctx.maxHr}`);
   L.push("");
+  if (ctx.refine) {
+    L.push("=== BISHERIGER PLAN (den du ueberarbeitest) ===");
+    L.push(JSON.stringify(ctx.refine.previousPlan));
+    L.push("");
+    L.push("=== FEEDBACK DES USERS ===");
+    L.push(ctx.refine.feedback.trim());
+    L.push("");
+    L.push("Setze das Feedback um, behalte was passt, und halte alle Regeln weiter ein. Nenne die Aenderung im weekReasoning.");
+    L.push("");
+  }
   L.push("Gib jetzt das Plan-JSON zurueck (Schema siehe System-Prompt, OHNE Uhrzeiten). KEIN Vor-/Nachtext.");
   return L.join("\n");
 }

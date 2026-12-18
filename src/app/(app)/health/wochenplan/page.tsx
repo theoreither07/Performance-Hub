@@ -168,12 +168,12 @@ export default function WochenplanPage() {
 
   const generate = useMutation({
     mutationFn: async () => {
-      // Schick weekStart explizit mit, damit die richtige Woche geplant wird
-      // (Default-Route plant sonst immer NAECHSTE Woche).
-      const res = await fetch("/api/coach/week-plan/draft", {
+      // Tagesplanung (feste Wochenstruktur, A/B-Intensitaet, Regel-Check) — nur Draft,
+      // in den Kalender schreibt erst "Uebernehmen".
+      const res = await fetch("/api/coach/week-plan/schedule", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ weekStart: weekStartKey }),
+        body: JSON.stringify({ weekStart: weekStartKey, apply: false }),
       });
       if (!res.ok) {
         const text = await res.text().catch(() => "");

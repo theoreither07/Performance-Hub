@@ -13,6 +13,8 @@ import {
   type WeekDraftPlan,
 } from "@/lib/ai/week-plan-draft-prompt";
 
+import { isDayPlan, scheduleWeekForUser } from "@/lib/coach/week-schedule";
+
 const DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 
@@ -56,6 +58,18 @@ export async function refineWeekPlanForUser(
   const previousPlan = existing?.proposedSlots as WeekDraftPlan | null | undefined;
   if (!previousPlan) {
     return { error: "Kein vorhandener Plan zum Anpassen. Erst 'Trainings-Woche planen'.", status: 400 };
+  }
+
+  // Tagesplaene (ohne Uhrzeiten) mit dem Tagesplaner-Prompt anpassen, damit feste
+  // Wochenstruktur, A/B-Intensitaet und Regel-Check erhalten bleiben.
+  if (isDayPlan(previousPlan)) {
+    const r = await scheduleWeekForUser(userId, {
+      weekStart: format(targetWeekStart, "yyyy-MM-dd"),
+      apply: false,
+      refine: { previousPlan, feedback },
+    });
+    if ("error" in r) return { error: r.error, status: r.status };
+    return { ok: true, provider: r.provider, model: r.model, plan: r.plan };
   }
 
   const since = startOfDay(subDays(now, 14));
