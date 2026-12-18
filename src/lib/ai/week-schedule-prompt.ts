@@ -53,6 +53,8 @@ export interface WeekScheduleCtx {
   recentStrength: Array<{ date: string; exercises: string[] }>;
   /** Anpassen eines bestehenden Tagesplans per User-Feedback */
   refine?: { previousPlan: unknown; feedback: string };
+  /** Plan gegen Ist der Woche bisher (Text, vorab berechnet); null = kein Plan */
+  planVsActual?: string | null;
   /** Krankheit in den 7 Tagen vor dem ersten planbaren Tag (vorab berechnet); null = keine */
   sickness?: {
     firstPlanDay: string;
@@ -241,6 +243,12 @@ export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
     L.push(`Krank-Tage: ${s.days.length ? s.days.map((d) => `${d.date}${d.markers.length ? ` (${d.markers.join(", ")})` : ""}`).join("; ") : "keine erkannt"}`);
     if (s.daysSinceSickness != null) L.push(`Tage seit letztem Krank-Tag: ${s.daysSinceSickness}`);
     L.push(`Einstiegsstufe ab ${s.firstPlanDay}: ${s.rampUpStage} — ${s.rationale}`);
+    L.push("");
+  }
+  if (ctx.planVsActual) {
+    L.push("=== PLAN GEGEN IST (diese Woche bisher, vorab abgeglichen) ===");
+    L.push(ctx.planVsActual);
+    L.push("Verpasstes nicht stur nachholen; nur umlegen, wenn die Regeln es erlauben. Zusaetzliche Workouts als Belastung mitrechnen.");
     L.push("");
   }
   L.push("=== ERHOLUNG (Garmin, letzte Tage) ===");

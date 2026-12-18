@@ -29,6 +29,15 @@ import { CalendarEventEditDialog } from "@/components/calendar/edit-event-dialog
 import { cn } from "@/lib/utils/cn";
 import { useLongPressDrag, longPressStyle } from "@/hooks/use-long-press-drag";
 import type { CalendarEvent } from "@/types/domain";
+import type { WeekCompliance, SessionCompliance } from "@/lib/coach/plan-compliance";
+
+// Plan gegen Ist: Darstellung je Status
+const COMPLIANCE_STYLE: Record<string, { cls: string; mark: string; label: string }> = {
+  done: { cls: "bg-emerald-500/15 border-emerald-600/40", mark: "✓", label: "erledigt" },
+  moved: { cls: "bg-emerald-500/10 border-emerald-600/30", mark: "✓", label: "an anderem Tag erledigt" },
+  partial: { cls: "bg-amber-500/15 border-amber-600/40", mark: "~", label: "teilweise" },
+  missed: { cls: "bg-red-500/10 border-red-600/40 line-through decoration-red-600/60", mark: "✗", label: "verpasst" },
+};
 
 interface ProposedSession {
   // HH:mm — fehlt bei Tagesplanung ohne Uhrzeit (Coach plant nur den Tag)
@@ -59,6 +68,8 @@ interface DraftPlan {
 }
 
 interface DraftResponse {
+  /** Plan gegen Ist (nur fuer laufende/vergangene Wochen) */
+  compliance?: WeekCompliance | null;
   plan: {
     weekStart: string;
     generatedAt: string;
@@ -380,6 +391,12 @@ export default function WochenplanPage() {
   }, [recentMsgs.length, sendMsg.isPending]);
 
   const plan = draftQ.data?.plan?.proposedSlots ?? null;
+  const compliance = draftQ.data?.compliance ?? null;
+  const complianceByKey = React.useMemo(() => {
+    const m = new Map<string, SessionCompliance>();
+    for (const c of compliance?.sessions ?? []) m.set(`${c.date}#${c.index}`, c);
+    return m;
+  }, [compliance]);
   const meta = draftQ.data?.plan ?? null;
   const events = eventsQ.data?.events ?? [];
   const isNextWeekPlan = meta && meta.isForCurrentWeek === false;
@@ -827,26 +844,50 @@ export default function WochenplanPage() {
                 })}
               </div>
 
+              {/* Plan gegen Ist: Zusammenfassung der Woche bisher */}
+              {compliance && compliance.due > 0 && (
+                <p className="text-xs text-muted-foreground px-1 pb-1">
+                  Plan erfüllt: <span className="font-semibold text-foreground tabular-nums">{compliance.completed}/{compliance.due}</span>
+                  {compliance.pct !== null && <span className="tabular-nums"> ({compliance.pct} %)</span>}
+                  {compliance.missed > 0 && <span className="text-red-700"> · {compliance.missed} verpasst</span>}
+                  {compliance.extra.length > 0 && <span> · {compliance.extra.length} zusätzlich</span>}
+                </p>
+              )}
+
               {/* Tagesplanung: Einheiten ohne Uhrzeit (du entscheidest selbst, wann) */}
               {days.some((d) => (sessionsByDate[d.key]?.sessions ?? []).some((s) => !isTimed(s) && s.type !== "rest")) && (
                 <div className="grid" style={{ gridTemplateColumns: gridCols }}>
                   <div className="text-[9px] uppercase tracking-wider text-muted-foreground py-1 pr-1 text-right">Training</div>
                   {days.map((d) => {
-                    const untimed = (sessionsByDate[d.key]?.sessions ?? []).filter((s) => !isTimed(s) && s.type !== "rest");
+                    const untimed = (sessionsByDate[d.key]?.sessions ?? [])
+                      .map((s, idx) => ({ s, idx }))
+                      .filter(({ s }) => !isTimed(s) && s.type !== "rest");
                     return (
                       <div key={d.key} className="border-l border-border/40 px-1 py-1 space-y-0.5 min-h-[24px] min-w-0">
-                        {untimed.map((s, i) => (
+                        {untimed.map(({ s, idx }) => {
+                          const c = complianceByKey.get(`${d.key}#${idx}`);
+                          const st = c ? COMPLIANCE_STYLE[c.status] : undefined;
+                          const ist = c?.workout
+                            ? `Ist: ${c.workout.durationMin} min${c.workout.distanceKm ? `, ${c.workout.distanceKm} km` : ""}${c.note ? ` (${c.note})` : ""}`
+                            : null;
+                          return (
                           <div
-                            key={i}
-                            className="rounded px-1.5 py-0.5 text-[10px] bg-primary/15 text-foreground border border-primary/40 leading-snug"
-                            title={[s.title, s.reasoning].filter(Boolean).join(" — ")}
+                            key={idx}
+                            className={cn(
+                              "rounded px-1.5 py-0.5 text-[10px] text-foreground border leading-snug",
+                              st ? st.cls : "bg-primary/15 border-primary/40",
+                            )}
+                            title={[s.title, st?.label, ist, s.reasoning].filter(Boolean).join(" — ")}
                           >
+                            {st && <span className="font-bold mr-1" aria-label={st.label}>{st.mark}</span>}
                             <span className="font-medium">{s.title}</span>
                             {s.cardio?.distanceKm ? ` · ${s.cardio.distanceKm} km` : ""}
                             {s.cardio?.durationMin ? ` · ${s.cardio.durationMin} min` : ""}
                             {s.cardio?.zone ? ` · ${s.cardio.zone}` : ""}
+                            {ist && <span className="block text-muted-foreground">{ist}</span>}
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     );
                   })}

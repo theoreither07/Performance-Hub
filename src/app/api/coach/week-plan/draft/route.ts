@@ -4,6 +4,7 @@
  *
  * Persistiert in WeeklyPlan.proposedSlots als JSON. Status=draft.
  */
+import { loadWeekCompliance, type PlanDayLike } from "@/lib/coach/plan-compliance";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
@@ -81,7 +82,12 @@ export async function GET(req: Request) {
     });
     if (!plan) return NextResponse.json({ plan: null });
     const thisMondayCheck = startOfWeek(now, { weekStartsOn: 1 });
+    const wsKey = format(plan.weekStart, "yyyy-MM-dd");
+    const todayKey = format(now, "yyyy-MM-dd");
+    const pdays = (plan.proposedSlots as { days?: PlanDayLike[] } | null)?.days;
+    const compliance = wsKey <= todayKey && Array.isArray(pdays) ? await loadWeekCompliance(wsKey, pdays, todayKey) : null;
     return NextResponse.json({
+      compliance,
       plan: {
         id: plan.id,
         weekStart: format(plan.weekStart, "yyyy-MM-dd"),

@@ -43,7 +43,7 @@ export async function GET(req: Request) {
   const weekStart = new URL(req.url).searchParams.get("weekStart") ?? undefined;
   if (weekStart && !DATE_RE.test(weekStart)) return NextResponse.json({ error: "weekStart yyyy-MM-dd" }, { status: 400 });
 
-  const { ctx, planMonday, weekStartKey, todayKey, intensityVariant } = await buildWeekScheduleContext(userId, { weekStart });
+  const { ctx, planMonday, weekStartKey, todayKey, intensityVariant, compliance } = await buildWeekScheduleContext(userId, { weekStart });
   const existing = await prisma.weeklyPlan.findUnique({
     where: { userId_weekStart: { userId, weekStart: planMonday } },
     select: { proposedSlots: true, status: true, provider: true, generatedAt: true },
@@ -55,6 +55,8 @@ export async function GET(req: Request) {
     today: todayKey,
     intensityVariant,
     sickness: ctx.sickness ?? null,
+    // Plan gegen Ist (Woche bisher): Status je Einheit (done/partial/moved/missed/open/upcoming/na)
+    compliance,
     rules: buildWeekScheduleSystemPrompt(),
     facts: buildWeekScheduleUserPrompt(ctx),
     currentPlan: existing?.proposedSlots ?? null,

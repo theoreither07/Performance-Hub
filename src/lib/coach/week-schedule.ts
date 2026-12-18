@@ -21,6 +21,7 @@ import {
 import { applyWeekPlanForUser } from "@/lib/coach/week-plan-apply";
 import { checkWeekSchedule } from "@/lib/coach/week-schedule-check";
 import { computeSicknessTimeline } from "@/lib/coach/sickness-timeline";
+import { complianceText, loadWeekCompliance, type PlanDayLike, type WeekCompliance } from "@/lib/coach/plan-compliance";
 
 const DOW_DE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const EXAM_RE = /pr[üu]fung|klausur|\btest\b|exam/i;
@@ -56,6 +57,8 @@ export function isDayPlan(plan: WeekDraftPlan | null | undefined): boolean {
 
 export interface WeekScheduleContext {
   ctx: WeekScheduleCtx;
+  /** Plan gegen Ist des bestehenden Plans dieser Woche (null = kein Plan / Woche noch nicht begonnen) */
+  compliance: WeekCompliance | null;
   planMonday: Date;
   weekStartKey: string;
   todayKey: string;
@@ -277,7 +280,20 @@ export async function buildWeekScheduleContext(
     refine: opts.refine,
     sickness,
   };
-  return { ctx, planMonday, weekStartKey, todayKey, intensityVariant };
+  // Plan gegen Ist: nur wenn die Woche schon laeuft und es einen Plan gibt
+  let compliance: WeekCompliance | null = null;
+  if (weekStartKey <= todayKey) {
+    const existing = await prisma.weeklyPlan.findUnique({
+      where: { userId_weekStart: { userId, weekStart: planMonday } },
+      select: { proposedSlots: true },
+    });
+    const pdays = (existing?.proposedSlots as { days?: PlanDayLike[] } | null)?.days;
+    if (Array.isArray(pdays)) {
+      compliance = await loadWeekCompliance(weekStartKey, pdays, todayKey);
+      ctx.planVsActual = complianceText(compliance);
+    }
+  }
+  return { ctx, planMonday, weekStartKey, todayKey, intensityVariant, compliance };
 }
 
 export async function scheduleWeekForUser(userId: string, opts: ScheduleWeekOpts): Promise<ScheduleWeekResult> {
