@@ -38,6 +38,8 @@ export interface WeekScheduleCtx {
   } | null;
   goals: string | null;
   weeklyTemplateMarkdown: string | null;
+  /** Vorab berechnete Intensitaets-Variante dieser Woche (A/B-Wechsel), null = keiner hinterlegt */
+  intensityVariant: string | null;
   /** Hauptwettkampf (naechstes aktives Rennen) mit vorab berechneter Phase */
   mainRace: { name: string; date: string; weeksTo: number; phase: string } | null;
   otherRaces: Array<{ name: string; date: string }>;
@@ -66,13 +68,17 @@ Du planst die Trainingswoche eines Studenten. WICHTIG: Du planst NUR, AN WELCHEM
 Einheit ansteht — KEINE Uhrzeiten. Der User entscheidet selbst, wann am Tag er trainiert.
 
 AUFGABE
-A) Falls der User Einheiten auflistet: jede genau einmal auf einen passenden Tag legen.
-B) Die Woche zu seinen Zielen vervollstaendigen (Wochenziele, Hauptwettkampf + Phase,
-   private Ziele). Ergaenzte Einheiten: "reasoning" beginnt mit "Ergaenzt: ".
-   Listet der User nichts auf, stellst du die ganze Woche selbst zusammen.
-   Orientiere dich am Volumen der letzten 14 Tage (hoechstens ca. +10 % pro Woche),
-   nicht an Wunschdenken. Erfinde keine Sportarten, die weder in Setup, Zielen noch
-   in den letzten 14 Tagen vorkommen (z. B. kein Schwimmen, wenn er nie schwimmt).
+0) FESTE WOCHENSTRUKTUR: Steht im Setup eine verbindliche Wochenstruktur, ist sie GESETZ:
+   genau diese Anzahl und Art an Einheiten, jede Woche — nicht mehr, nicht weniger, keine
+   anderen Sportarten. Die vorab berechnete Intensitaets-Variante (A/B) dieser Woche
+   bestimmt, welche intensive Einheit Schwelle und welche Intervalle ist. Steigerung nur
+   ueber Dauer/Distanz/Last (hoechstens ca. +10 % ggue. den letzten 14 Tagen), nie ueber
+   zusaetzliche Einheiten.
+A) Falls der User Einheiten auflistet: jede genau einmal auf einen passenden Tag legen
+   (Wuensche wie "Sa keine Zeit" beachten).
+B) Ohne feste Struktur: die Woche zu seinen Zielen vervollstaendigen; ergaenzte Einheiten:
+   "reasoning" beginnt mit "Ergaenzt: ". Erfinde keine Sportarten, die weder in Setup,
+   Zielen noch in den letzten 14 Tagen vorkommen (z. B. kein Schwimmen, wenn er nie schwimmt).
 
 TAGES-REGELN (in dieser Prioritaet)
 1. Nur heute und Zukunft belegen. Tage vor "heute" bleiben leer.
@@ -93,7 +99,10 @@ TAGES-REGELN (in dieser Prioritaet)
 7. Interferenz: kein intensives Laufen < 24 h nach schwerem Beintraining; Long Run nicht
    am Tag nach Beintraining. Kraft + lockeres Z2 am selben Tag ist ok.
 8. Long Run / lange Rad-Einheit / Koppeltraining bevorzugt aufs Wochenende.
-9. Bevorzugte Ruhetage des Profils frei halten, wenn moeglich. Mindestens ein Ruhetag.
+9. Viele Einheiten auf 7 Tage heisst Doppeltage: kombiniere Kraft mit einer LOCKEREN
+   Ausdauer-Einheit am selben Tag, nie zwei harte. Bevorzugte Ruhetage frei halten,
+   wenn moeglich; ein kompletter Ruhetag nur, wenn die feste Struktur das ohne
+   Regelverstoss zulaesst.
 10. Ziele konkret bedienen, aber phasengerecht:
     - Duathlon (Laufen–Rad–Laufen): Laufen + Rad; Koppeltrainings (Rad→Lauf) ab Aufbau.
     - Halbmarathon-Zielpace: Schwellen-/Tempo-Laeufe nahe Zielpace ab Aufbau.
@@ -167,7 +176,8 @@ export function buildWeekScheduleUserPrompt(ctx: WeekScheduleCtx): string {
     if (t.shortRunKm) parts.push(`kurze Laeufe ~${t.shortRunKm} km`);
     L.push(`Wochenziele: ${parts.join(", ")}`);
   }
-  if (ctx.weeklyTemplateMarkdown) L.push(`Aktuelles Setup (so trainiert er gerade):\n${ctx.weeklyTemplateMarkdown.trim()}`);
+  if (ctx.weeklyTemplateMarkdown) L.push(`Setup / Wochenstruktur:\n${ctx.weeklyTemplateMarkdown.trim()}`);
+  if (ctx.intensityVariant) L.push(`DIESE WOCHE (vorab berechnet, verbindlich): ${ctx.intensityVariant}`);
   L.push("");
 
   L.push("=== TAGE: FH + TERMINE ===");

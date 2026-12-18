@@ -155,6 +155,19 @@ export async function POST(req: Request) {
     const main = races[0] ?? null;
     const weeksTo = main ? Math.floor(differenceInCalendarDays(new Date(`${main.date}T12:00:00`), planMonday) / 7) : 0;
 
+    // Intensitaets-Wechsel A/B Woche fuer Woche (Anker im Profil: weeklyPlan.intensityRotation)
+    const rot = (profile?.weeklyPlan as { intensityRotation?: { anchorWeekStart?: string; anchorVariant?: "A" | "B" } } | null)
+      ?.intensityRotation;
+    let intensityVariant: string | null = null;
+    if (rot?.anchorWeekStart && (rot.anchorVariant === "A" || rot.anchorVariant === "B")) {
+      const weeks = Math.round(differenceInCalendarDays(planMonday, new Date(`${rot.anchorWeekStart}T12:00:00Z`)) / 7);
+      const same = ((weeks % 2) + 2) % 2 === 0;
+      const v = same ? rot.anchorVariant : rot.anchorVariant === "A" ? "B" : "A";
+      intensityVariant = v === "A"
+        ? "Woche A — intensives Rad = SCHWELLE, intensives Laufen = INTERVALLE"
+        : "Woche B — intensives Laufen = SCHWELLE, intensives Rad = INTERVALLE";
+    }
+
     // Private Ziele: nur Blaetter (keine Sammel-Knoten wie "Sport"/"Gym")
     const parents = new Set(privateGoals.map((g) => g.parentId).filter(Boolean));
     const leafGoals = privateGoals.filter((g) => !parents.has(g.id));
@@ -197,6 +210,7 @@ export async function POST(req: Request) {
         : null,
       goals: profile?.goals ?? null,
       weeklyTemplateMarkdown: profile?.weeklyTemplateMarkdown ?? null,
+      intensityVariant,
       mainRace: main ? { ...main, weeksTo, phase: phaseFor(weeksTo) } : null,
       otherRaces: races.slice(1),
       privateGoals: leafGoals.map((g) => ({
