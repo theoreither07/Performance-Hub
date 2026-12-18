@@ -18,6 +18,8 @@ import {
   // '"bar" is not a registered controller' und die Seite crasht in die Error-Boundary.
   BarController,
   LineController,
+  ArcElement,
+  DoughnutController,
   Tooltip,
   Legend,
   Filler,
@@ -28,6 +30,7 @@ ChartJS.register(
   CategoryScale, LinearScale,
   BarElement, PointElement, LineElement,
   BarController, LineController,
+  ArcElement, DoughnutController,
   Tooltip, Legend, Filler,
 );
 

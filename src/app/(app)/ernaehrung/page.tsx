@@ -16,6 +16,7 @@ import "@/components/charts/chartjs-setup";
 import { PERF_BASE_OPTIONS } from "@/components/charts/chartjs-setup";
 import { cn } from "@/lib/utils/cn";
 import { NutritionPlanCard } from "@/components/health/nutrition-plan-card";
+import { TodayNutritionCharts } from "@/components/health/today-nutrition-charts";
 import { entryAge } from "@/lib/nutrition/freshness";
 
 interface NDay {
@@ -171,6 +172,9 @@ export default function NutritionPage() {
       </div>
 
       {/* Ziel je Tag nach Trainingsplan (auch ohne aktuelle MFP-Eintraege nuetzlich) */}
+      {/* Ganz oben: heute gegessen vs. offen + Makros vs. Ziel */}
+      <TodayNutritionCharts />
+
       <NutritionPlanCard />
 
       {q.isLoading && <div className="flex justify-center py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></div>}
