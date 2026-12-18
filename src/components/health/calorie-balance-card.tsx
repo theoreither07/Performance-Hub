@@ -13,6 +13,7 @@ import { Flame } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { de } from "@/lib/i18n/date-locale";
 import { cn } from "@/lib/utils/cn";
+import { entryAge } from "@/lib/nutrition/freshness";
 import { TrendChart } from "@/components/charts";
 
 interface NutritionDay {
@@ -42,7 +43,10 @@ export function CalorieBalanceCard() {
 
   const days = q.data?.days ?? [];
   const withBoth = days.filter((d) => d.caloriesIn !== null && d.caloriesOut !== null);
-  const latest = withBoth[withBoth.length - 1] ?? null;
+  const lastLogged = days.filter((d) => d.caloriesIn !== null).slice(-1)[0] ?? null;
+  const age = lastLogged ? entryAge(lastLogged.date) : null;
+  // Nur aktuelle Tage (heute/gestern) als Bilanz zeigen — alte Eintraege nicht als "aktuell" ausgeben
+  const latest = age?.stale ? null : withBoth[withBoth.length - 1] ?? null;
 
 
   return (
@@ -55,6 +59,11 @@ export function CalorieBalanceCard() {
           <Link href="/ernaehrung" className="text-[10px] text-primary hover:underline">Details →</Link>
         </div>
 
+        {age?.stale && lastLogged && (
+          <p className="text-sm text-muted-foreground">
+            Seit {format(parseISO(lastLogged.date), "d. MMM", { locale: de })} nichts in MyFitnessPal getrackt ({age.label}).
+          </p>
+        )}
         {latest ? (
           <>
             <div className="grid grid-cols-3 gap-2">
@@ -107,7 +116,7 @@ export function CalorieBalanceCard() {
               Letzter Sync: {format(parseISO(latest.date), "d. MMM", { locale: de })}
             </p>
           </>
-        ) : (
+        ) : age?.stale ? null : (
           <p className="text-[10px] text-muted-foreground italic">
             Noch keine MyFitnessPal-Daten. Einmalig <code>MFP_USERNAME</code>/<code>MFP_PASSWORD</code> in <code>.env</code> setzen und <code>python mfp-sync/sync.py</code> ausfuehren.
           </p>

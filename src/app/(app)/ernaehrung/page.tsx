@@ -16,6 +16,7 @@ import "@/components/charts/chartjs-setup";
 import { PERF_BASE_OPTIONS } from "@/components/charts/chartjs-setup";
 import { cn } from "@/lib/utils/cn";
 import { NutritionPlanCard } from "@/components/health/nutrition-plan-card";
+import { entryAge } from "@/lib/nutrition/freshness";
 
 interface NDay {
   date: string;
@@ -89,7 +90,7 @@ function MacroChart({ days, proteinTargetG }: { days: NDay[]; proteinTargetG: nu
       <div className="h-56"><Chart type="bar" data={data} options={options} /></div>
       {today && (
         <p className="text-[11px] text-muted-foreground">
-          Letzter Tag: <span className="text-emerald-700 font-medium">P {Math.round(today.protein ?? 0)} g</span> ·
+          Letzter Eintrag ({format(parseISO(today.date), "d. MMM", { locale: de })}): <span className="text-emerald-700 font-medium">P {Math.round(today.protein ?? 0)} g</span> ·
           <span className="text-amber-700 font-medium"> C {Math.round(today.carbs ?? 0)} g</span> ·
           <span className="text-violet-700 font-medium"> F {Math.round(today.fat ?? 0)} g</span>
           {proteinTargetG ? <> — Protein-Ziel ~{proteinTargetG} g {(today.protein ?? 0) >= proteinTargetG ? "✓" : `(${Math.round(proteinTargetG - (today.protein ?? 0))} g fehlen)`}</> : null}
@@ -152,6 +153,10 @@ export default function NutritionPage() {
   const days = data?.days ?? [];
   const withBoth = days.filter((d) => d.caloriesIn != null && d.caloriesOut != null);
   const latest = days.filter((d) => d.caloriesIn != null).slice(-1)[0] ?? null;
+  // Letzter Eintrag aelter als gestern -> nicht als "aktuell" anzeigen
+  const age = latest ? entryAge(latest.date) : null;
+  const lastLabel = latest ? format(parseISO(latest.date), "d. MMM", { locale: de }) : "";
+  const rangeNote = age?.stale ? ` · bis ${lastLabel}` : "";
   const hasData = days.length > 0;
   const rec = data?.recommendation;
   const f = data?.forecast;
@@ -177,9 +182,20 @@ export default function NutritionPage() {
       {hasData && data && (
         <>
           {/* KPIs letzter Tag */}
-          {latest && (
+          {latest && age?.stale && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Kpi label="Zufuhr (letzter Tag)" value={`${kcal(latest.caloriesIn)} kcal`} sub={format(parseISO(latest.date), "d. MMM", { locale: de })} />
+              <div className="col-span-2 sm:col-span-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2.5">
+                <p className="text-sm font-semibold">Heute nicht getrackt</p>
+                <p className="text-xs text-muted-foreground">
+                  Letzter Eintrag in MyFitnessPal: {lastLabel} ({age.label}), {kcal(latest.caloriesIn)} kcal. Die Diagramme unten zeigen nur getrackte Tage.
+                </p>
+              </div>
+              <Kpi label="Gewicht" value={data.latestWeightKg ? `${data.latestWeightKg.toFixed(1)} kg` : "—"} />
+            </div>
+          )}
+          {latest && !age?.stale && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Kpi label={`Zufuhr (${age?.label ?? ""})`} value={`${kcal(latest.caloriesIn)} kcal`} sub={lastLabel} />
               <Kpi label="Verbrauch" value={latest.caloriesOut != null ? `${kcal(latest.caloriesOut)} kcal` : "—"} />
               <Kpi label="Bilanz" value={latest.balance != null ? `${latest.balance >= 0 ? "+" : ""}${kcal(latest.balance)}` : "—"}
                 tone={latest.balance == null ? "muted" : latest.balance < -100 ? "good" : latest.balance > 150 ? "warn" : "muted"}
@@ -238,13 +254,13 @@ export default function NutritionPage() {
 
           {/* Makro-Säulen */}
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Makro-Verteilung (letzte 14 Tage)</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base">Makro-Verteilung (letzte 14 getrackte Tage{rangeNote})</CardTitle></CardHeader>
             <CardContent><MacroChart days={days} proteinTargetG={data.proteinTargetG} /></CardContent>
           </Card>
 
           {/* Kalorien letzte Tage */}
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-base">Kalorien: Zufuhr vs. Verbrauch (letzte 14 Tage)</CardTitle></CardHeader>
+            <CardHeader className="pb-2"><CardTitle className="text-base">Kalorien: Zufuhr vs. Verbrauch (letzte 14 getrackte Tage{rangeNote})</CardTitle></CardHeader>
             <CardContent>
               {withBoth.length >= 2 ? <CaloriesChart days={days} /> : <p className="py-10 text-center text-sm text-muted-foreground">Noch zu wenige Tage mit Zufuhr UND Verbrauch.</p>}
             </CardContent>
