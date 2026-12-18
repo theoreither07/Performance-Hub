@@ -38,3 +38,12 @@ function Ensure-Sync($task, $maxAgeMin) {
 }
 Ensure-Sync "PersonalDashboard-GarminSync" 70
 Ensure-Sync "PersonalDashboard-MfpSync" 130
+
+# (3) Coach-Chat-Waechter (lokal, nicht im Repo): beantwortet offene Nachrichten aus dem
+#     Dashboard-Chat sofort mit Claude (Claude-Abo, `claude -p`). Startet nicht-blockierend;
+#     das Skript selbst beendet sich sofort, wenn nichts offen ist (Lock/Backoff inklusive).
+$watcher = Join-Path $env:USERPROFILE ".claude\scheduled-tasks\coach_chat_watcher.py"
+if (Test-Path $watcher) {
+    try { Start-Process -FilePath "python" -ArgumentList @("-I", "`"$watcher`"") -WindowStyle Hidden }
+    catch { W "Coach-Chat-Waechter-Startfehler: $($_.Exception.Message)" }
+}
