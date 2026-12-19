@@ -37,7 +37,10 @@ function Ensure-Sync($task, $maxAgeMin) {
     } catch { W "$task-Check-Fehler: $($_.Exception.Message)" }
 }
 Ensure-Sync "PersonalDashboard-GarminSync" 70
-Ensure-Sync "PersonalDashboard-MfpSync" 130
+# MFP tagsueber (07-23 Uhr) alle 15 Min (User-Wunsch 2026-12-19), nachts wie bisher ~2 h.
+$hour = (Get-Date).Hour
+$mfpMaxAge = if ($hour -ge 7 -and $hour -lt 23) { 15 } else { 130 }
+Ensure-Sync "PersonalDashboard-MfpSync" $mfpMaxAge
 
 # (3) Coach-Chat-Waechter (lokal, nicht im Repo): beantwortet offene Nachrichten aus dem
 #     Dashboard-Chat sofort mit Claude (Claude-Abo, `claude -p`). Startet nicht-blockierend;

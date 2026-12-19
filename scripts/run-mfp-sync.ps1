@@ -40,14 +40,25 @@ $env:PYTHONIOENCODING = "utf-8"
 # ablaeuft, haelt sich MFP damit selbst am Leben.
 # NIE abbrechen: schlaegt der Refresh fehl, laeuft sync.py trotzdem mit der
 # letzten gueltigen cookies.txt (und loggt den Login-Fehler falls sie abgelaufen ist).
-try {
-    $refreshOutput = node seed-cookies.js 2>&1 | Out-String
-    $refreshExit = $LASTEXITCODE
-} catch {
-    $refreshOutput = "Wrapper-Fehler (seed): $_"
-    $refreshExit = 1
+# Seit 2026-12-19 laeuft der Sync tagsueber alle 15 Min: den (schwereren) Browser-Refresh
+# nur noch, wenn cookies.txt aelter als 60 Min ist - das haelt die Session frisch, ohne
+# MFP/Cloudflare mit einem Headless-Browser alle 15 Min zu belasten.
+$cookieFile = Join-Path (Get-Location) "cookies.txt"
+$cookieAgeMin = if (Test-Path $cookieFile) { ((Get-Date) - (Get-Item $cookieFile).LastWriteTime).TotalMinutes } else { 9999 }
+$doSeed = $cookieAgeMin -ge 60
+$refreshExit = 0
+if ($doSeed) {
+    try {
+        $refreshOutput = node seed-cookies.js 2>&1 | Out-String
+        $refreshExit = $LASTEXITCODE
+    } catch {
+        $refreshOutput = "Wrapper-Fehler (seed): $_"
+        $refreshExit = 1
+    }
+    Add-Content -Path $logFile -Value $refreshOutput -Encoding utf8
+} else {
+    Add-Content -Path $logFile -Value ("[seed] uebersprungen (cookies.txt {0:N0} Min alt)" -f $cookieAgeMin) -Encoding utf8
 }
-Add-Content -Path $logFile -Value $refreshOutput -Encoding utf8
 
 if ($refreshExit -ne 0) {
     Add-Content -Path $logFile -Value "WARNUNG: Cookie-Seed/Refresh fehlgeschlagen (Exit $refreshExit) - Sync laeuft mit bestehender cookies.txt. Falls die Session endgueltig abgelaufen ist: cookies.txt neu aus dem Browser exportieren (nur myfitnesspal.com noetig)." -Encoding utf8
@@ -55,7 +66,9 @@ if ($refreshExit -ne 0) {
 
 # Schritt 2: eigentlicher Sync (Python, schreibt NutritionLog/MfpSyncRun).
 try {
-    $output = python sync.py --days 3 2>&1 | Out-String
+    # Haeufige Laeufe: nur heute+gestern; beim stuendlichen Seed-Lauf 3 Tage (spaete Nachtraege)
+    $syncDays = if ($doSeed) { 3 } else { 2 }
+    $output = python sync.py --days $syncDays 2>&1 | Out-String
 } catch {
     $output = "Wrapper-Fehler: $_"
 }
