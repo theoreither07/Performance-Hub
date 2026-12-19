@@ -26,6 +26,10 @@ Get-Content $envFile | ForEach-Object {
     }
 }
 
+# Nachtpause 0-6 Uhr (User-Wunsch 2026-12-19): auch der feste 2-h-Takt der Windows-Aufgabe
+# synct dann nicht (Trigger laesst sich ohne Admin nicht aendern, daher hier).
+if ((Get-Date).Hour -lt 6) { exit 0 }
+
 Set-Location (Join-Path $root "mfp-sync")
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $logFile -Value "`n=== $timestamp ===" -Encoding utf8
