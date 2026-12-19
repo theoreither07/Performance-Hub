@@ -294,6 +294,35 @@ const TOOLS = [
     },
   },
   {
+    name: "list_goals",
+    description: "Zielkarte lesen: alle Ziele und Etappen (Privat, FH, Beruflich) mit id, parentId, Datum, erledigt, Fortschritt sowie die Rennen, auf die der Trainingscoach hinplant (coachRaces). Vor save_goal aufrufen, um Duplikate zu vermeiden und das passende Eltern-Ziel zu finden.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "save_goal",
+    description: "Ziel oder Etappe auf der Zielkarte anlegen (ohne id) oder aendern (mit id; done:true hakt ab). Unterordnen per parentId oder parentTitle (z. B. 'Gym', 'Rennen'). race:{name,date} traegt zusaetzlich ein Rennen beim Trainingscoach ein, damit der Wochenplan darauf hinarbeitet (nur bei konkretem Renndatum). REGELN: nur speichern, was der User ausdruecklich gesagt hat — keine Daten, Zeiten oder Zahlen erfinden; fehlt ein Datum, targetDate weglassen (oder kurz nachfragen); Zuordnungen nennen. Vorher die geplanten Eintraege kurz zusammenfassen und erst nach Zustimmung speichern. Nichts wird geloescht.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Nur zum Aendern eines bestehenden Ziels" },
+        title: { type: "string", description: "Titel, so wie der User es formuliert hat" },
+        area: { type: "string", enum: ["PRIVATE", "FH", "BUSINESS"], description: "Default PRIVATE (bei Etappen: Bereich des Eltern-Ziels)" },
+        parentId: { type: ["string", "null"], description: "Eltern-Ziel (null = Hauptziel)" },
+        parentTitle: { type: "string", description: "Alternative zu parentId: exakter Titel des Eltern-Ziels" },
+        description: { type: ["string", "null"] },
+        targetDate: { type: ["string", "null"], description: "YYYY-MM-DD, nur wenn genannt" },
+        icon: { type: ["string", "null"], enum: ["target", "graduation", "briefcase", "plane", "globe", "languages", "mountain", "trophy", "footprints", "bike", "dumbbell", "heart", "book", "rocket", "wallet", "home", "users", "music", null] },
+        done: { type: "boolean" },
+        race: {
+          type: "object",
+          required: ["name", "date"],
+          properties: { name: { type: "string" }, date: { type: "string", description: "YYYY-MM-DD" }, notes: { type: "string" } },
+          description: "Optional: Rennen fuer den Trainingscoach (nur mit konkretem Datum)",
+        },
+      },
+    },
+  },
+  {
     name: "get_nutrition",
     description: "Ernaehrung: Ziel je Tag (kcal + Protein/KH/Fett) nach Trainingsplan aus eigenen Daten, Zufuhr laut MyFitnessPal, Rueckblick 14 Tage und Gewichtsprognose. Nicht getrackte Tage = unbekannt.",
     inputSchema: { type: "object", properties: { weekStart: { type: "string", description: "Montag YYYY-MM-DD (Default: aktuelle Woche)" } } },
@@ -409,6 +438,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       result = await api("GET", `/api/mcp/workouts?${q}`);
     } else if (name === "log_workout") {
       result = await api("POST", "/api/mcp/workouts", args);
+    } else if (name === "list_goals") {
+      result = await api("GET", "/api/mcp/goals");
+    } else if (name === "save_goal") {
+      result = await api("POST", "/api/mcp/goals", args);
     } else if (name === "get_nutrition") {
       const q = new URLSearchParams();
       if (args.weekStart) q.set("weekStart", String(args.weekStart));

@@ -6,7 +6,7 @@
  * den Link kennt, hat Zugriff — Link wie ein Passwort behandeln. Austausch: neues
  * MCP_REMOTE_SECRET in Vercel setzen.
  *
- * Bewusst nur Trainings-Werkzeuge (keine Mails, keine Kalender-Eintraege). Die Tools
+ * Bewusst nur Trainings- und Ziel-Werkzeuge (keine Mails, keine Kalender-Eintraege). Die Tools
  * rufen die bestehenden /api/mcp/*-Routen dieses Deployments mit dem MCP_API_TOKEN auf.
  */
 import { NextResponse } from "next/server";
@@ -45,6 +45,32 @@ const q = (args: Args, keys: string[]) => {
   return s ? `?${s}` : "";
 };
 
+// Ziele (Zielkarte) — gleiche Texte wie im lokalen mcp-server
+const GOALS_LIST_DESC =
+  "Zielkarte lesen: alle Ziele und Etappen (Privat, FH, Beruflich) mit id, parentId, Datum, erledigt, Fortschritt sowie die Rennen, auf die der Trainingscoach hinplant (coachRaces). Vor save_goal aufrufen, um Duplikate zu vermeiden und das passende Eltern-Ziel zu finden.";
+const GOALS_SAVE_DESC =
+  "Ziel oder Etappe auf der Zielkarte anlegen (ohne id) oder aendern (mit id; done:true hakt ab). Unterordnen per parentId oder parentTitle (z. B. 'Gym', 'Rennen'). race:{name,date} traegt zusaetzlich ein Rennen beim Trainingscoach ein, damit der Wochenplan darauf hinarbeitet (nur bei konkretem Renndatum). REGELN: nur speichern, was der User ausdruecklich gesagt hat — keine Daten, Zeiten oder Zahlen erfinden; fehlt ein Datum, targetDate weglassen (oder kurz nachfragen); Zuordnungen nennen. Vorher die geplanten Eintraege kurz zusammenfassen und erst nach Zustimmung speichern. Nichts wird geloescht.";
+const GOALS_SAVE_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string", description: "Nur zum Aendern eines bestehenden Ziels" },
+    title: { type: "string", description: "Titel, so wie der User es formuliert hat" },
+    area: { type: "string", enum: ["PRIVATE", "FH", "BUSINESS"], description: "Default PRIVATE (bei Etappen: Bereich des Eltern-Ziels)" },
+    parentId: { type: ["string", "null"], description: "Eltern-Ziel (null = Hauptziel)" },
+    parentTitle: { type: "string", description: "Alternative zu parentId: exakter Titel des Eltern-Ziels" },
+    description: { type: ["string", "null"] },
+    targetDate: { type: ["string", "null"], description: "YYYY-MM-DD, nur wenn genannt" },
+    icon: { type: ["string", "null"], enum: ["target", "graduation", "briefcase", "plane", "globe", "languages", "mountain", "trophy", "footprints", "bike", "dumbbell", "heart", "book", "rocket", "wallet", "home", "users", "music", null] },
+    done: { type: "boolean" },
+    race: {
+      type: "object",
+      required: ["name", "date"],
+      properties: { name: { type: "string" }, date: { type: "string", description: "YYYY-MM-DD" }, notes: { type: "string" } },
+      description: "Optional: Rennen fuer den Trainingscoach (nur mit konkretem Datum)",
+    },
+  },
+};
+
 const TOOLS: Tool[] = [
   {
     name: "get_training_status",
@@ -72,6 +98,18 @@ const TOOLS: Tool[] = [
       },
     },
     call: (a) => ({ method: "POST", path: "/api/mcp/coach-plan", body: a }),
+  },
+  {
+    name: "list_goals",
+    description: GOALS_LIST_DESC,
+    inputSchema: { type: "object", properties: {} },
+    call: () => ({ method: "GET", path: "/api/mcp/goals" }),
+  },
+  {
+    name: "save_goal",
+    description: GOALS_SAVE_DESC,
+    inputSchema: GOALS_SAVE_SCHEMA,
+    call: (a) => ({ method: "POST", path: "/api/mcp/goals", body: a }),
   },
   {
     name: "get_nutrition",
@@ -148,7 +186,7 @@ const TOOLS: Tool[] = [
 
 const SERVER_INFO = { name: "performance-hub-coach", version: "1.0.0" };
 const INSTRUCTIONS =
-  "Trainingscoach-Zugang zu Theos Performance-Hub. Zu Beginn eines Coach-Gespraechs get_training_status und get_week_plan aufrufen; Plan-Aenderungen nur nach Zustimmung mit update_week_plan.";
+  "Trainingscoach-Zugang zu Theos Performance-Hub. Zu Beginn eines Coach-Gespraechs get_training_status und get_week_plan aufrufen; Plan-Aenderungen nur nach Zustimmung mit update_week_plan. Neue oder geaenderte Ziele: erst list_goals, dann nach Zustimmung save_goal (nichts erfinden).";
 
 interface RpcReq { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> }
 
