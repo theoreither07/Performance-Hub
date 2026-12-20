@@ -27,27 +27,28 @@ model User {
   image     String?
   createdAt DateTime @default(now())
 
-  googleAccounts       GoogleAccount[]
-  todos                Todo[]
-  projects             Project[]
-  syncLogs             SyncLog[]
-  journal              DailyJournal[]
-  trainingProfile      TrainingProfile?
-  keyLifts             KeyLift[]
-  coachRecommendations CoachRecommendation[]
-  coachMemories        CoachMemory[]
-  weeklyPlans          WeeklyPlan[]
-  coachChatMessages    CoachChatMessage[]
-  longTermGoals        LongTermGoal[]
-  bodyWeightEntries    BodyWeightEntry[]
-  pushSubscriptions    PushSubscription[]
-  vitalitySnapshots    DailyVitalitySnapshot[]
-  sessionFeedbacks     WorkoutSessionFeedback[]
-  scorePredictions     ScorePrediction[]
-  goals                Goal[]
-  fhDeadlines          FhDeadline[]
-  fhState              FhState?
-  fhCalendar           FhCalendar?
+  googleAccounts          GoogleAccount[]
+  todos                   Todo[]
+  projects                Project[]
+  syncLogs                SyncLog[]
+  journal                 DailyJournal[]
+  trainingProfile         TrainingProfile?
+  keyLifts                KeyLift[]
+  coachRecommendations    CoachRecommendation[]
+  coachDayRecommendations CoachDayRecommendation[]
+  coachMemories           CoachMemory[]
+  weeklyPlans             WeeklyPlan[]
+  coachChatMessages       CoachChatMessage[]
+  longTermGoals           LongTermGoal[]
+  bodyWeightEntries       BodyWeightEntry[]
+  pushSubscriptions       PushSubscription[]
+  vitalitySnapshots       DailyVitalitySnapshot[]
+  sessionFeedbacks        WorkoutSessionFeedback[]
+  scorePredictions        ScorePrediction[]
+  goals                   Goal[]
+  fhDeadlines             FhDeadline[]
+  fhState                 FhState?
+  fhCalendar              FhCalendar?
 }
 
 // Web-Push-API Subscription pro Device
@@ -811,4 +812,24 @@ model FhCalendar {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Vom Claude-Coach gesetzte Tagesempfehlung (per MCP set_coach_recommendation). Hat Vorrang
+// vor der automatischen Empfehlung (HRV/ACWR/Schlaf). Eigener Name, weil CoachRecommendation
+// schon die alten KI-Tagestexte haelt.
+model CoachDayRecommendation {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  level     String // recover | easy | moderate | hard
+  headline  String
+  focus     String   @db.Text
+  reasons   String[]
+  reminders String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }

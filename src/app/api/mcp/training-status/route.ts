@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { checkMcpAuth } from "@/lib/api/mcp-auth";
 import { subDays, addDays, startOfDay, startOfWeek, format } from "date-fns";
+import { getEffectiveRecommendations, type AutoRec } from "@/lib/coach/effective-recommendation";
 import { computeDayScore, type MetricMap } from "@/lib/health/score";
 import { naiveViennaToUtc } from "@/lib/utils/vienna-tz";
 import { getPlannedTrainings, groupByDay, computeWeeklyProgress, filterUnfulfilledPlans } from "@/lib/health/planned-trainings";
@@ -185,6 +186,18 @@ export async function GET(req: Request) {
       : null,
   };
   const coach = analyzeCoach(coachCtx, countByDate.get(todayKey2) ?? 0, minutesByDate.get(todayKey2) ?? 0);
+
+  // Coach-Empfehlung (MCP) schlaegt Auto; Auto am Wochenplan gekappt, als autoSuggestion dabei.
+  if (scores.length > 0) {
+    const t0 = scores[0] as unknown as { suggestion: AutoRec; tomorrow: AutoRec };
+    const eff = await getEffectiveRecommendations(
+      user.id, todayKey2, format(addDays(now, 1), "yyyy-MM-dd"),
+      t0.suggestion, (coach.tomorrow as unknown as AutoRec) ?? t0.tomorrow,
+    );
+    t0.suggestion = eff.today;
+    t0.tomorrow = eff.tomorrow;
+    (coach as unknown as { tomorrow: AutoRec }).tomorrow = eff.tomorrow;
+  }
 
   return NextResponse.json({
     today: scores[0],

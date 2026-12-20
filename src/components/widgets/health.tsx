@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
+import { AutoHint, CoachNoteBanner, SourceBadge, type RecLike } from "@/components/health/recommendation-source";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Dumbbell, Flame, Footprints, Sparkles, Sunrise } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -246,6 +247,7 @@ export function HealthWidget() {
                 <span className={cn("font-medium uppercase text-[10px] tracking-wider", LEVEL_COLOR[today.suggestion.level])}>
                   {LEVEL_LABEL[today.suggestion.level]}
                 </span>
+                <SourceBadge rec={today.suggestion as RecLike} />
                 {today.workoutsToday > 0 && (
                   <>
                     <span className="text-muted-foreground">·</span>
@@ -257,6 +259,8 @@ export function HealthWidget() {
                 )}
               </div>
               <p className="text-sm font-medium truncate">{today.suggestion.headline}</p>
+              <CoachNoteBanner rec={today.suggestion as RecLike} />
+              <AutoHint rec={today.suggestion as RecLike} />
             </div>
           </div>
 
@@ -278,8 +282,8 @@ export function HealthWidget() {
             </div>
           )}
 
-          {/* KI-Coach-1-Zeiler — wenn vorhanden, ersetzt den "Morgen"-Hinweis */}
-          {data?.aiHint ? (
+          {/* KI-Coach-1-Zeiler — wenn vorhanden, ersetzt den "Morgen"-Hinweis (nicht, wenn der Coach morgen gesetzt hat) */}
+          {data?.aiHint && (today.tomorrow as RecLike | undefined)?.source !== "coach" ? (
             <div className="flex items-start gap-1.5 text-[11px] pt-1 border-t border-border/30">
               <Sparkles className="h-3 w-3 text-primary mt-0.5 shrink-0" />
               <p className="text-foreground/90 italic flex-1">{data.aiHint.text}</p>
@@ -289,6 +293,7 @@ export function HealthWidget() {
               <Sunrise className="h-3 w-3 text-primary/70" />
               <span className="text-muted-foreground">Morgen:</span>
               <span className="truncate font-medium text-foreground">{today.tomorrow.headline.replace(/^Morgen:\s*/i, "")}</span>
+              <SourceBadge rec={today.tomorrow as RecLike} className="shrink-0" />
             </div>
           ) : null}
         </CardContent>

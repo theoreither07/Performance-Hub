@@ -323,6 +323,37 @@ const TOOLS = [
     },
   },
   {
+    name: "set_coach_recommendation",
+    description: "Coach-Empfehlung fuer einen oder mehrere Tage setzen. Hat Vorrang vor der automatischen Empfehlung im Dashboard (Startseite, Health, get_training_status). Pro Tag: date (YYYY-MM-DD), level (recover|easy|moderate|hard), headline (kurz, z. B. \"Test-Einheit, nicht ans Limit\"), focus (1-2 Saetze: was konkret tun), reasons (warum, mit konkreten Werten), reminders (optional). Ueberschreibt bestehende Eintraege fuer dieselben Daten.",
+    inputSchema: {
+      type: "object",
+      required: ["days"],
+      properties: {
+        days: {
+          type: "array",
+          minItems: 1,
+          items: {
+            type: "object",
+            required: ["date", "level", "headline", "focus", "reasons"],
+            properties: {
+              date: { type: "string", description: "YYYY-MM-DD" },
+              level: { type: "string", enum: ["recover", "easy", "moderate", "hard"] },
+              headline: { type: "string" },
+              focus: { type: "string" },
+              reasons: { type: "array", items: { type: "string" } },
+              reminders: { type: "array", items: { type: "string" } },
+            },
+          },
+        },
+      },
+    },
+  },
+  {
+    name: "clear_coach_recommendation",
+    description: "Coach-Empfehlung fuer einen Tag (oder mehrere) loeschen; danach gilt wieder die automatische Empfehlung.",
+    inputSchema: { type: "object", required: ["date"], properties: { date: { type: "string", description: "YYYY-MM-DD" } } },
+  },
+  {
     name: "get_nutrition",
     description: "Ernaehrung: Ziel je Tag (kcal + Protein/KH/Fett) nach Trainingsplan aus eigenen Daten, Zufuhr laut MyFitnessPal, Rueckblick 14 Tage und Gewichtsprognose. Nicht getrackte Tage = unbekannt.",
     inputSchema: { type: "object", properties: { weekStart: { type: "string", description: "Montag YYYY-MM-DD (Default: aktuelle Woche)" } } },
@@ -442,6 +473,10 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       result = await api("GET", "/api/mcp/goals");
     } else if (name === "save_goal") {
       result = await api("POST", "/api/mcp/goals", args);
+    } else if (name === "set_coach_recommendation") {
+      result = await api("POST", "/api/mcp/coach-recommendation", { days: (args as { days?: unknown }).days });
+    } else if (name === "clear_coach_recommendation") {
+      result = await api("POST", "/api/mcp/coach-recommendation", { clear: (args as { date?: unknown }).date });
     } else if (name === "get_nutrition") {
       const q = new URLSearchParams();
       if (args.weekStart) q.set("weekStart", String(args.weekStart));

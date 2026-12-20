@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AutoHint, CoachNoteBanner, SourceBadge, type RecLike } from "@/components/health/recommendation-source";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format, parseISO, subDays } from "date-fns";
@@ -250,15 +251,21 @@ export function TodayHero() {
                     Warte auf Sync
                   </Badge>
                 )}
+                <SourceBadge rec={score.suggestion as RecLike} />
               </div>
+              <CoachNoteBanner rec={score.suggestion as RecLike} />
               <p className="text-lg sm:text-xl font-semibold leading-tight">
                 {score.suggestion.headline}
               </p>
+              {(score.suggestion as RecLike).focus && (score.suggestion as RecLike).source === "coach" && (
+                <p className="text-sm leading-snug">{(score.suggestion as RecLike).focus}</p>
+              )}
               {score.suggestion.reason.length > 0 && (
                 <p className="text-xs text-muted-foreground italic leading-snug">
                   {score.suggestion.reason[0]}
                 </p>
               )}
+              <AutoHint rec={score.suggestion as RecLike} />
               <div className="pt-2">
                 <Button
                   asChild

@@ -118,6 +118,39 @@ const TOOLS: Tool[] = [
     call: (a) => ({ method: "GET", path: `/api/mcp/nutrition${q(a, ["weekStart"])}` }),
   },
   {
+    name: "set_coach_recommendation",
+    description: "Coach-Empfehlung fuer einen oder mehrere Tage setzen. Hat Vorrang vor der automatischen Empfehlung im Dashboard (Startseite, Health, get_training_status). Pro Tag: date (YYYY-MM-DD), level (recover|easy|moderate|hard), headline (kurz, z. B. \"Test-Einheit, nicht ans Limit\"), focus (1-2 Saetze: was konkret tun), reasons (warum, mit konkreten Werten), reminders (optional). Ueberschreibt bestehende Eintraege fuer dieselben Daten.",
+    inputSchema: {
+      type: "object",
+      required: ["days"],
+      properties: {
+        days: {
+          type: "array",
+          minItems: 1,
+          items: {
+            type: "object",
+            required: ["date", "level", "headline", "focus", "reasons"],
+            properties: {
+              date: { type: "string", description: "YYYY-MM-DD" },
+              level: { type: "string", enum: ["recover", "easy", "moderate", "hard"] },
+              headline: { type: "string" },
+              focus: { type: "string" },
+              reasons: { type: "array", items: { type: "string" } },
+              reminders: { type: "array", items: { type: "string" } },
+            },
+          },
+        },
+      },
+    },
+    call: (a) => ({ method: "POST", path: "/api/mcp/coach-recommendation", body: { days: a.days } }),
+  },
+  {
+    name: "clear_coach_recommendation",
+    description: "Coach-Empfehlung fuer einen Tag (oder mehrere) loeschen; danach gilt wieder die automatische Empfehlung.",
+    inputSchema: { type: "object", required: ["date"], properties: { date: { type: "string", description: "YYYY-MM-DD" } } },
+    call: (a) => ({ method: "POST", path: "/api/mcp/coach-recommendation", body: { clear: a.date } }),
+  },
+  {
     name: "get_health",
     description: "Health-Metriken der letzten N Tage (default 14): latest + 7-Tage-Schnitt pro Kategorie (HRV, Schlaf, Body Battery, Ruhepuls ...) plus Zeitreihe.",
     inputSchema: { type: "object", properties: { days: { type: "integer", minimum: 1, maximum: 180 } } },

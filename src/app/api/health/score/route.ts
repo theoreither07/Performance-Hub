@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getCurrentUser } from "@/lib/api/get-user";
 import { subDays, addDays, startOfDay, startOfWeek, format } from "date-fns";
+import { getEffectiveRecommendations, type AutoRec } from "@/lib/coach/effective-recommendation";
 import { computeDayScore, type MetricMap } from "@/lib/health/score";
 import { getPlannedTrainings, groupByDay, computeWeeklyProgress, filterUnfulfilledPlans } from "@/lib/health/planned-trainings";
 import { analyzeCoach, type CoachContext } from "@/lib/health/coach-analysis";
@@ -260,6 +261,13 @@ export async function GET(req: Request) {
   // Wir patchen das per Cast — die Felder rationale ist neu vs alten Type.
   if (result.length > 0) {
     (result[0] as unknown as { tomorrow: typeof coach.tomorrow }).tomorrow = coach.tomorrow;
+    // Coach-Empfehlung (MCP) schlaegt Auto; Auto am Wochenplan gekappt, als autoSuggestion dabei.
+    const r0 = result[0] as unknown as { date: string; suggestion: AutoRec; tomorrow: AutoRec };
+    const nextKey = format(addDays(new Date(`${r0.date}T12:00:00`), 1), "yyyy-MM-dd");
+    const eff = await getEffectiveRecommendations(user.id, r0.date, nextKey, r0.suggestion, r0.tomorrow);
+    r0.suggestion = eff.today;
+    r0.tomorrow = eff.tomorrow;
+    (coach as unknown as { tomorrow: AutoRec }).tomorrow = eff.tomorrow;
   }
 
   // Today's daily progress (steps, kcal) fuer Home-Widget
