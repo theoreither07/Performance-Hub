@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const workoutsSince = startOfDay(subDays(now, 14));
 
   const monday = startOfWeek(now, { weekStartsOn: 1 });
-  const [metrics, journal, workouts, allLoads, profile, plannedRange] = await Promise.all([
+  const [metrics, journal, workouts, allLoads, profile, plannedRange, weights] = await Promise.all([
     prisma.healthMetric.findMany({
       where: { date: { gte: since } },
       orderBy: [{ kind: "asc" }, { date: "asc" }],
@@ -52,7 +52,19 @@ export async function GET(req: Request) {
     }),
     prisma.trainingProfile.findUnique({ where: { userId: user.id } }),
     getPlannedTrainings(startOfDay(subDays(now, days - 1)), startOfDay(addDays(now, 2))),
+    prisma.bodyWeightEntry.findMany({
+      where: { userId: user.id, date: { gte: journalSince } },
+      select: { date: true, weightKg: true },
+    }),
   ]);
+
+  const weightByDate = new Map(weights.map((w) => [format(w.date, "yyyy-MM-dd"), w.weightKg]));
+  // Rohwerte je Tag (Schlafminuten, HRV, Ruhepuls ...), damit der Coach echte Zahlen statt nur Punkte sieht
+  const rawByDate = new Map<string, Record<string, number>>();
+  for (const m of metrics) {
+    const key = format(m.date, "yyyy-MM-dd");
+    (rawByDate.get(key) ?? rawByDate.set(key, {}).get(key)!)[m.kind] = m.value;
+  }
 
   // Pivot
   const metricMap: MetricMap = {};
@@ -132,6 +144,8 @@ export async function GET(req: Request) {
       plannedTomorrow: openPlannedTomorrow,
       plannedTomorrowAll: allPlannedTomorrow,
       hasJournal: journalByDate.has(key),
+      metrics: rawByDate.get(key) ?? null, // null = keine Garmin-Daten fuer den Tag
+      weightKg: weightByDate.get(key) ?? null,
     });
   }
 

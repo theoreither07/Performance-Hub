@@ -79,6 +79,19 @@ def conn():
     return psycopg2.connect(DB_URL)
 
 
+def catch_up_days(c, requested: int, max_days: int = 30) -> int:
+    """War der PC laenger aus, reicht --days nicht: Fenster bis zum letzten erfolgreichen
+    Lauf (dessen Tag war noch unvollstaendig, daher inklusive + 1 Tag) erweitern."""
+    cur = c.cursor()
+    cur.execute('SELECT MAX("startedAt") FROM "MfpSyncRun" WHERE success')
+    last = cur.fetchone()[0]
+    c.commit()
+    if last is None:
+        return requested
+    needed = (date.today() - last.date()).days + 2
+    return max(requested, min(needed, max_days))
+
+
 def start_run(c) -> int:
     cur = c.cursor()
     cur.execute('INSERT INTO "MfpSyncRun" ("startedAt") VALUES (NOW()) RETURNING id')
@@ -239,6 +252,10 @@ def main():
 
     t_start = time.monotonic()
     c = conn()
+    wanted = catch_up_days(c, days_back)
+    if wanted > days_back:
+        print(f"[mfp] Luecke seit letztem Lauf: hole {wanted} statt {days_back} Tage")
+        days_back = wanted
     run_id = start_run(c)
     written = 0
     try:
